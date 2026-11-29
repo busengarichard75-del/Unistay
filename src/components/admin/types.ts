@@ -42,10 +42,18 @@ export interface DirectoryUser {
   servicePlan?: "free" | "standard" | "pro";
   servicePlanExpiry?: number | null;
 
-  // ⭐ ADDED: GPS Location fields for Service Providers
+  // ⭐ GPS Location
   latitude?: number;
   longitude?: number;
   address?: string;
+
+  // ⭐ Business Defaults (auto-fill upload forms)
+  tagline?: string;
+  primaryServiceCategory?: string;
+  primaryProductCategory?: string;
+  defaultPaymentMethods?: string[];
+  defaultWorkingHoursFrom?: string;
+  defaultWorkingHoursTo?: string;
 }
 
 export interface AdminStats {

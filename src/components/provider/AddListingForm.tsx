@@ -85,13 +85,16 @@ export function AddListingForm() {
   const router = useRouter();
   const { user } = useAuth();
   const userLocation = useGeolocation();
+  
+  // ⭐ Cast user to safely access new provider default fields
+  const u = user as any;
 
   const [type, setType] = useState<ListingType>("service");
 
   // Common
   const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [location, setLocation] = useState("");
+  const [description, setDescription] = useState(u?.tagline || "");
+  const [location, setLocation] = useState(u?.address || "");
   const [universityId, setUniversityId] = useState(user?.university || "");
   const [whatsapp, setWhatsapp] = useState(user?.whatsapp || user?.phone || "");
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -99,27 +102,33 @@ export function AddListingForm() {
   // 🌐 Online service
   const [isOnline, setIsOnline] = useState(false);
 
-  // 📍 Map coordinates
-  const [latitude, setLatitude] = useState<number | undefined>(undefined);
-  const [longitude, setLongitude] = useState<number | undefined>(undefined);
+  // 📍 Map coordinates (pre-filled from provider base location)
+  const [latitude, setLatitude] = useState<number | undefined>(u?.latitude);
+  const [longitude, setLongitude] = useState<number | undefined>(u?.longitude);
 
   // Service-specific
-  const [serviceCategory, setServiceCategory] = useState<ServiceCategory>("barber");
+  const [serviceCategory, setServiceCategory] = useState<ServiceCategory>(
+    (u?.primaryServiceCategory as ServiceCategory) || "barber"
+  );
   const [priceType, setPriceType] = useState<PriceType>("from");
   const [priceFrom, setPriceFrom] = useState("");
-  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(["cash"]);
+  const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>(
+    (u?.defaultPaymentMethods as PaymentMethod[]) || ["cash"]
+  );
   const [serviceArea, setServiceArea] = useState("");
 
-  // Availability (service only)
+  // Availability (service only) — pre-filled from provider defaults
   const [availDays, setAvailDays] = useState<AvailabilityDay[]>(ALL_DAYS);
-  const [availFrom, setAvailFrom] = useState("08:00");
-  const [availTo, setAvailTo] = useState("18:00");
+  const [availFrom, setAvailFrom] = useState(u?.defaultWorkingHoursFrom || "08:00");
+  const [availTo, setAvailTo] = useState(u?.defaultWorkingHoursTo || "18:00");
   const [availMode, setAvailMode] = useState<AvailabilityMode>("walk_in");
   const [availNote, setAvailNote] = useState("");
 
-  // Product-specific
+  // Product-specific — pre-filled from provider defaults
   const [price, setPrice] = useState("");
-  const [productCategory, setProductCategory] = useState<string>("");
+  const [productCategory, setProductCategory] = useState<string>(
+    u?.primaryProductCategory || ""
+  );
   const [condition, setCondition] = useState<ProductCondition>("used");
   const [quantity, setQuantity] = useState("");
   const [isNegotiable, setIsNegotiable] = useState(false);
@@ -141,10 +150,43 @@ export function AddListingForm() {
     type: "service" | "product";
   } | null>(null);
 
+  // ⭐ Sync user data dynamically if it loads late or changes
   useEffect(() => {
-    if (user?.whatsapp && !whatsapp) setWhatsapp(user.whatsapp);
-    if (user?.university && !universityId) setUniversityId(user.university);
-  }, [user, whatsapp, universityId]);
+    if (!u) return;
+    if (u.whatsapp && !whatsapp) setWhatsapp(u.whatsapp);
+    if (u.university && !universityId) setUniversityId(u.university);
+    if (u.tagline && !description) setDescription(u.tagline);
+    if (u.address && !location) setLocation(u.address);
+    
+    // Sync map pin if not manually changed
+    if (u.latitude != null && latitude === undefined) setLatitude(u.latitude);
+    if (u.longitude != null && longitude === undefined) setLongitude(u.longitude);
+    
+    // Sync categories if still on default
+    if (u.primaryServiceCategory && serviceCategory === "barber") {
+      setServiceCategory(u.primaryServiceCategory as ServiceCategory);
+    }
+    if (u.primaryProductCategory && !productCategory) {
+      setProductCategory(u.primaryProductCategory);
+    }
+    
+    // Sync payments if still on default
+    if (
+      u.defaultPaymentMethods?.length &&
+      paymentMethods.length === 1 &&
+      paymentMethods[0] === "cash"
+    ) {
+      setPaymentMethods(u.defaultPaymentMethods as PaymentMethod[]);
+    }
+    
+    // Sync working hours if still on default
+    if (u.defaultWorkingHoursFrom && availFrom === "08:00") {
+      setAvailFrom(u.defaultWorkingHoursFrom);
+    }
+    if (u.defaultWorkingHoursTo && availTo === "18:00") {
+      setAvailTo(u.defaultWorkingHoursTo);
+    }
+  }, [u, whatsapp, universityId, description, location, latitude, longitude, serviceCategory, productCategory, paymentMethods, availFrom, availTo]);
 
   useEffect(() => {
     if (type === "service" && priceType === "free") {

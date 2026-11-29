@@ -1,4 +1,3 @@
-// src/components/provider/ProviderSignupForm.tsx
 "use client";
 
 import { useState } from "react";
@@ -20,21 +19,28 @@ import {
   Wrench,
   ShoppingBag,
   MapPin,
+  Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { universities } from "@/data/universities";
 import { useAuth } from "@/lib/AuthContext";
+import {
+  SERVICE_CATEGORIES,
+  PAYMENT_METHOD_LABELS,
+  PaymentMethod,
+} from "@/types/service";
+import { PRODUCT_CATEGORIES } from "@/types/product";
 
-// ⭐ Dynamically import the map to prevent SSR errors
+// ⭐ Dynamic import for map (SSR-safe)
 const LocationPicker = dynamic(
   () => import("@/components/map/LocationPicker").then((mod) => mod.LocationPicker),
-  { 
+  {
     ssr: false,
     loading: () => (
       <div className="flex h-[250px] w-full items-center justify-center rounded-xl border border-gray-200 bg-gray-50">
         <span className="text-xs font-medium text-gray-400">Loading map...</span>
       </div>
-    )
+    ),
   }
 );
 
@@ -54,8 +60,23 @@ export function ProviderSignupForm() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // ⭐ Location state
-  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+  // ⭐ Business Defaults (optional — for fast uploads later)
+  const [address, setAddress] = useState("");
+  const [tagline, setTagline] = useState("");
+  const [primaryServiceCategory, setPrimaryServiceCategory] = useState("");
+  const [primaryProductCategory, setPrimaryProductCategory] = useState("");
+  const [defaultPaymentMethods, setDefaultPaymentMethods] = useState<PaymentMethod[]>(["cash"]);
+  const [workingHoursFrom, setWorkingHoursFrom] = useState("08:00");
+  const [workingHoursTo, setWorkingHoursTo] = useState("18:00");
+
+  // ⭐ Map pin
+  const [mapLocation, setMapLocation] = useState<{ lat: number; lng: number } | null>(null);
+
+  function togglePaymentMethod(method: PaymentMethod) {
+    setDefaultPaymentMethods((prev) =>
+      prev.includes(method) ? prev.filter((m) => m !== method) : [...prev, method]
+    );
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,11 +91,6 @@ export function ProviderSignupForm() {
     }
     if (password.length < 6) {
       toast.error("Password must be at least 6 characters.");
-      return;
-    }
-    // ⭐ Require location
-    if (!location) {
-      toast.error("Please tap the map to pin your base location.");
       return;
     }
     if (!acceptedTerms) {
@@ -102,9 +118,16 @@ export function ProviderSignupForm() {
         hasAcceptedTerms: true,
         acceptedTermsAt: Date.now(),
         verificationStatus: "pending",
-        // ⭐ Add location to the database
-        latitude: location.lat,
-        longitude: location.lng,
+        // ⭐ Business defaults (only saved if filled)
+        ...(address.trim() && { address: address.trim() }),
+        ...(tagline.trim() && { tagline: tagline.trim() }),
+        ...(providerType === "service" && primaryServiceCategory && { primaryServiceCategory }),
+        ...(providerType === "product" && primaryProductCategory && { primaryProductCategory }),
+        ...(providerType === "service" && defaultPaymentMethods.length > 0 && { defaultPaymentMethods }),
+        ...(providerType === "service" && workingHoursFrom && { defaultWorkingHoursFrom: workingHoursFrom }),
+        ...(providerType === "service" && workingHoursTo && { defaultWorkingHoursTo: workingHoursTo }),
+        // ⭐ Map pin
+        ...(mapLocation && { latitude: mapLocation.lat, longitude: mapLocation.lng }),
       });
 
       if (refreshUser) await refreshUser();
@@ -127,11 +150,10 @@ export function ProviderSignupForm() {
     }
   }
 
-  const canPulse = !isLoading && acceptedTerms && !!location;
+  const canPulse = !isLoading && acceptedTerms;
 
   return (
     <>
-      {/* ─── Glow keyframes for the submit button ─── */}
       <style>{`
         @keyframes peza-provider-glow {
           0%, 100% {
@@ -175,9 +197,6 @@ export function ProviderSignupForm() {
               subtitle="Phones, books, food…"
             />
           </div>
-          <p className="mt-2 text-[11px] text-gray-400">
-            You can create both later — this just sets your default view.
-          </p>
         </div>
 
         {/* ─── Details ─── */}
@@ -243,24 +262,163 @@ export function ProviderSignupForm() {
           </div>
         </div>
 
-        {/* ⭐ NEW: Base Location Map */}
+        {/* ⭐ NEW: Base location map */}
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
               Pin your base location
             </p>
-            {location && (
+            {mapLocation && (
               <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600">
                 <Check size={12} /> Location Set
               </span>
             )}
           </div>
-          <LocationPicker 
-            onLocationSelect={(lat, lng) => setLocation({ lat, lng })} 
-          />
+          <LocationPicker onLocationSelect={(lat, lng) => setMapLocation({ lat, lng })} />
           <p className="text-[11px] text-gray-400 flex items-center gap-1">
-            <MapPin size={12} /> Students will see this pin on the Peza Map.
+            <MapPin size={12} /> Students will see this pin on the Peza GPS map.
           </p>
+        </div>
+
+        {/* ⭐ NEW: Business Defaults (optional) */}
+        <div className="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/30 p-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-indigo-900">
+              Business defaults (optional)
+            </p>
+            <p className="mt-1 text-[11px] text-indigo-700/80">
+              These auto-fill your upload forms so you can list faster. Skip if not sure — you can add them later.
+            </p>
+          </div>
+
+          {/* Address */}
+          <div className="relative">
+            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+              <MapPin size={16} />
+            </span>
+            <input
+              type="text"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="Address (e.g. Block A, Mukuba Main Gate)"
+              disabled={isLoading}
+              className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 disabled:bg-gray-50"
+            />
+          </div>
+
+          {/* Tagline */}
+          <div className="relative">
+            <span className="absolute left-3.5 top-3 text-gray-400">
+              <Sparkles size={16} />
+            </span>
+            <textarea
+              value={tagline}
+              onChange={(e) => setTagline(e.target.value)}
+              placeholder="One-line description of your business"
+              disabled={isLoading}
+              rows={2}
+              maxLength={100}
+              className="w-full rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-4 text-sm text-gray-900 outline-none transition-all placeholder:text-gray-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 disabled:bg-gray-50 resize-none"
+            />
+            <span className="absolute bottom-2 right-3 text-[10px] text-gray-400">
+              {tagline.length}/100
+            </span>
+          </div>
+
+          {/* Primary category — depends on provider type */}
+          {providerType === "service" ? (
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+                <Wrench size={16} />
+              </span>
+              <select
+                value={primaryServiceCategory}
+                onChange={(e) => setPrimaryServiceCategory(e.target.value)}
+                disabled={isLoading}
+                className="w-full appearance-none rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-10 text-sm text-gray-900 outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 disabled:bg-gray-50"
+              >
+                <option value="">What's your main service?</option>
+                {SERVICE_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.icon} {c.label}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400">▾</span>
+            </div>
+          ) : (
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+                <ShoppingBag size={16} />
+              </span>
+              <select
+                value={primaryProductCategory}
+                onChange={(e) => setPrimaryProductCategory(e.target.value)}
+                disabled={isLoading}
+                className="w-full appearance-none rounded-xl border border-gray-200 bg-white py-3 pl-11 pr-10 text-sm text-gray-900 outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 disabled:bg-gray-50"
+              >
+                <option value="">What do you mainly sell?</option>
+                {PRODUCT_CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.icon} {c.label}
+                  </option>
+                ))}
+              </select>
+              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400">▾</span>
+            </div>
+          )}
+
+          {/* Payment methods — service only */}
+          {providerType === "service" && (
+            <div>
+              <p className="text-[11px] font-medium text-gray-600 mb-1.5">
+                Payment methods you accept
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {(["cash", "mobile_money", "bank_transfer"] as PaymentMethod[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => togglePaymentMethod(m)}
+                    disabled={isLoading}
+                    className={`rounded-xl border-2 py-2.5 text-xs font-medium transition-all disabled:opacity-50 ${
+                      defaultPaymentMethods.includes(m)
+                        ? "border-indigo-500 bg-white text-indigo-900"
+                        : "border-gray-100 bg-white text-gray-700 hover:border-gray-200"
+                    }`}
+                  >
+                    {PAYMENT_METHOD_LABELS[m]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Working hours — service only */}
+          {providerType === "service" && (
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <p className="text-[11px] font-medium text-gray-600 mb-1">Opens at</p>
+                <input
+                  type="time"
+                  value={workingHoursFrom}
+                  onChange={(e) => setWorkingHoursFrom(e.target.value)}
+                  disabled={isLoading}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 disabled:bg-gray-50"
+                />
+              </div>
+              <div>
+                <p className="text-[11px] font-medium text-gray-600 mb-1">Closes at</p>
+                <input
+                  type="time"
+                  value={workingHoursTo}
+                  onChange={(e) => setWorkingHoursTo(e.target.value)}
+                  disabled={isLoading}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-3 text-sm text-gray-900 outline-none transition-all focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/15 disabled:bg-gray-50"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* ─── Security ─── */}
@@ -308,34 +466,21 @@ export function ProviderSignupForm() {
           />
           <span className="text-xs leading-relaxed text-gray-600">
             I agree to Peza&apos;s{" "}
-            <a
-              href="/legal"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="font-medium text-indigo-600 underline"
-            >
+            <a href="/legal" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-indigo-600 underline">
               Terms of Service
             </a>{" "}
             and{" "}
-            <a
-              href="/legal#privacy"
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="font-medium text-indigo-600 underline"
-            >
+            <a href="/legal#privacy" target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="font-medium text-indigo-600 underline">
               Privacy Policy
             </a>
-            . I understand Peza only connects me with students and does not handle
-            payments.
+            . I understand Peza only connects me with students and does not handle payments.
           </span>
         </label>
 
-        {/* ─── Submit (with pulse glow) ─── */}
+        {/* ─── Submit ─── */}
         <button
           type="submit"
-          disabled={isLoading || !acceptedTerms || !location}
+          disabled={isLoading || !acceptedTerms}
           className={`relative w-full rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 py-3.5 text-sm font-semibold text-white transition-all hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 ${
             canPulse ? "peza-provider-glow" : ""
           }`}
@@ -350,7 +495,6 @@ export function ProviderSignupForm() {
           )}
         </button>
 
-        {/* ─── Trust footer ─── */}
         <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
           <ShieldCheck size={12} className="text-indigo-500" />
           <span>Your data is safe. We never share your details.</span>
@@ -358,11 +502,7 @@ export function ProviderSignupForm() {
 
         <p className="text-center text-xs text-gray-500">
           Already have an account?{" "}
-          <button
-            type="button"
-            onClick={() => router.push("/login")}
-            className="font-medium text-indigo-600 hover:underline"
-          >
+          <button type="button" onClick={() => router.push("/login")} className="font-medium text-indigo-600 hover:underline">
             Log In
           </button>
         </p>
@@ -376,11 +516,7 @@ export function ProviderSignupForm() {
 /* ──────────────────────────────────────────────── */
 
 function TypeCard({
-  active,
-  onClick,
-  icon,
-  title,
-  subtitle,
+  active, onClick, icon, title, subtitle,
 }: {
   active: boolean;
   onClick: () => void;
@@ -393,9 +529,7 @@ function TypeCard({
       type="button"
       onClick={onClick}
       className={`relative rounded-2xl border-2 p-4 text-left transition-all ${
-        active
-          ? "border-indigo-500 bg-indigo-50/60 shadow-sm"
-          : "border-gray-100 bg-white hover:border-gray-200"
+        active ? "border-indigo-500 bg-indigo-50/60 shadow-sm" : "border-gray-100 bg-white hover:border-gray-200"
       }`}
     >
       {active && (
@@ -403,18 +537,12 @@ function TypeCard({
           <Check size={12} className="text-white" strokeWidth={3} />
         </span>
       )}
-      <span
-        className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-          active ? "bg-indigo-500 text-white" : "bg-gray-100 text-gray-500"
-        }`}
-      >
+      <span className={`inline-flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+        active ? "bg-indigo-500 text-white" : "bg-gray-100 text-gray-500"
+      }`}>
         {icon}
       </span>
-      <p
-        className={`mt-2.5 text-sm font-semibold transition-colors ${
-          active ? "text-indigo-900" : "text-gray-700"
-        }`}
-      >
+      <p className={`mt-2.5 text-sm font-semibold transition-colors ${active ? "text-indigo-900" : "text-gray-700"}`}>
         {title}
       </p>
       <p className="mt-0.5 text-xs text-gray-500">{subtitle}</p>
@@ -423,12 +551,7 @@ function TypeCard({
 }
 
 function Field({
-  icon,
-  type,
-  value,
-  onChange,
-  placeholder,
-  disabled,
+  icon, type, value, onChange, placeholder, disabled,
 }: {
   icon: React.ReactNode;
   type: string;
@@ -439,9 +562,7 @@ function Field({
 }) {
   return (
     <div className="relative">
-      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
-        {icon}
-      </span>
+      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">{icon}</span>
       <input
         type={type}
         value={value}
