@@ -1,7 +1,9 @@
+// src/components/provider/ProviderSignupForm.tsx
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import dynamic from "next/dynamic";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
@@ -17,10 +19,24 @@ import {
   ShieldCheck,
   Wrench,
   ShoppingBag,
+  MapPin,
 } from "lucide-react";
 import { toast } from "sonner";
 import { universities } from "@/data/universities";
 import { useAuth } from "@/lib/AuthContext";
+
+// ⭐ Dynamically import the map to prevent SSR errors
+const LocationPicker = dynamic(
+  () => import("@/components/map/LocationPicker").then((mod) => mod.LocationPicker),
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="flex h-[250px] w-full items-center justify-center rounded-xl border border-gray-200 bg-gray-50">
+        <span className="text-xs font-medium text-gray-400">Loading map...</span>
+      </div>
+    )
+  }
+);
 
 type ProviderType = "service" | "product";
 
@@ -38,6 +54,9 @@ export function ProviderSignupForm() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
+  // ⭐ Location state
+  const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
@@ -51,6 +70,11 @@ export function ProviderSignupForm() {
     }
     if (password.length < 6) {
       toast.error("Password must be at least 6 characters.");
+      return;
+    }
+    // ⭐ Require location
+    if (!location) {
+      toast.error("Please tap the map to pin your base location.");
       return;
     }
     if (!acceptedTerms) {
@@ -78,6 +102,9 @@ export function ProviderSignupForm() {
         hasAcceptedTerms: true,
         acceptedTermsAt: Date.now(),
         verificationStatus: "pending",
+        // ⭐ Add location to the database
+        latitude: location.lat,
+        longitude: location.lng,
       });
 
       if (refreshUser) await refreshUser();
@@ -100,8 +127,7 @@ export function ProviderSignupForm() {
     }
   }
 
-  // Only pulse when the form is ready to submit
-  const canPulse = !isLoading && acceptedTerms;
+  const canPulse = !isLoading && acceptedTerms && !!location;
 
   return (
     <>
@@ -217,6 +243,26 @@ export function ProviderSignupForm() {
           </div>
         </div>
 
+        {/* ⭐ NEW: Base Location Map */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
+              Pin your base location
+            </p>
+            {location && (
+              <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                <Check size={12} /> Location Set
+              </span>
+            )}
+          </div>
+          <LocationPicker 
+            onLocationSelect={(lat, lng) => setLocation({ lat, lng })} 
+          />
+          <p className="text-[11px] text-gray-400 flex items-center gap-1">
+            <MapPin size={12} /> Students will see this pin on the Peza Map.
+          </p>
+        </div>
+
         {/* ─── Security ─── */}
         <div className="space-y-3">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
@@ -289,7 +335,7 @@ export function ProviderSignupForm() {
         {/* ─── Submit (with pulse glow) ─── */}
         <button
           type="submit"
-          disabled={isLoading || !acceptedTerms}
+          disabled={isLoading || !acceptedTerms || !location}
           className={`relative w-full rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 py-3.5 text-sm font-semibold text-white transition-all hover:scale-[1.01] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:scale-100 ${
             canPulse ? "peza-provider-glow" : ""
           }`}

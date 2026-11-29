@@ -53,7 +53,7 @@ import { ToolsTab } from "@/components/admin/tabs/ToolsTab";
 import { LibraryTab } from "@/components/admin/tabs/LibraryTab";
 import { UpgradesTab } from "@/components/admin/tabs/UpgradesTab";
 import { ArticlesTab } from "@/components/admin/tabs/ArticlesTab";
-import { AskPezaTab } from "@/components/admin/tabs/AskPezaTab"; // ⭐ Added
+import { AskPezaTab } from "@/components/admin/tabs/AskPezaTab"; 
 import type { DirectoryUser, UnansweredQuestion, AdminStats } from "@/components/admin/types";
 import { verifyAdminPassword, hasRealPassword } from "@/services/adminGateService";
 import { ChangeAdminPasswordModal } from "@/components/admin/ChangeAdminPasswordModal";
@@ -104,7 +104,7 @@ const BIG_TABS: {
     id: "control", label: "Control Center", icon: Settings,
     mini: [
       { id: "comms", label: "Comms" },
-      { id: "ask-peza", label: "Ask Peza" }, // ⭐ Added
+      { id: "ask-peza", label: "Ask Peza" },
       { id: "articles", label: "Articles" },
       { id: "upgrades", label: "Plan Upgrades" },
       { id: "tools", label: "Tools" },
@@ -275,20 +275,28 @@ export default function AdminPage() {
     setIsFetching(true); setIsFetchingProperties(true); setIsFetchingUsers(true); setLoadingSettings(true);
     try {
       const bookingsData = await getAllApprovedBookings();
-      setBookings(bookingsData); setFilteredBookings(bookingsData);
+      // ⭐ SORT: Newest first
+      const sortedBookings = [...bookingsData].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      setBookings(sortedBookings); setFilteredBookings(sortedBookings);
 
       const allPropsSnap = await getDocs(collection(db, "properties"));
       const allProps = allPropsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Property));
-      setAllProperties(allProps);
+      // ⭐ SORT: Newest first
+      setAllProperties([...allProps].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const [servicesSnap, productsSnap] = await Promise.all([
         getDocs(collection(db, "services")), getDocs(collection(db, "products")),
       ]);
-      setAllServices(servicesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Service)));
-      setAllProducts(productsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Product)));
+      const services = servicesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Service));
+      const products = productsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Product));
+      // ⭐ SORT: Newest first
+      setAllServices([...services].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
+      setAllProducts([...products].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const pendingSnap = await getDocs(query(collection(db, "properties"), where("verificationStatus", "==", "pending")));
-      setPendingProperties(pendingSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Property)));
+      const pendingProps = pendingSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Property));
+      // ⭐ SORT: Newest first
+      setPendingProperties([...pendingProps].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const usersRef = collection(db, "users");
       const [studentSnap, landlordSnap, allUsersSnap] = await Promise.all([
@@ -296,11 +304,14 @@ export default function AdminPage() {
         getDocs(query(usersRef, where("role", "==", "landlord"))),
         getDocs(usersRef),
       ]);
-      setDirectoryUsers(allUsersSnap.docs.map((d) => ({ uid: d.id, ...d.data() } as DirectoryUser)));
+      const users = allUsersSnap.docs.map((d) => ({ uid: d.id, ...d.data() } as DirectoryUser));
+      // ⭐ SORT: Newest first
+      setDirectoryUsers([...users].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const allBookingsSnap = await getDocs(collection(db, "bookings"));
       const allBookingsList = allBookingsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Booking));
-      setAllBookings(allBookingsList);
+      // ⭐ SORT: Newest first
+      setAllBookings([...allBookingsList].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const completedBookings = allBookingsList.filter((b) => b.status === "confirmed").length;
       const pendingPayments = allBookingsList.filter((b) => b.status === "approved").length;
@@ -355,7 +366,11 @@ export default function AdminPage() {
   };
   const fetchReports = async () => {
     setIsFetchingReports(true);
-    try { setReports(await getAllReports()); } finally { setIsFetchingReports(false); }
+    try { 
+      const r = await getAllReports(); 
+      // ⭐ SORT: Newest first
+      setReports([...r].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))); 
+    } finally { setIsFetchingReports(false); }
   };
   const fetchLive = async () => {
     setIsFetchingLiveStats(true);
@@ -1175,7 +1190,7 @@ export default function AdminPage() {
           onMarkResolved={handleMarkResolved}
         />
       );
-      if (currentMiniTab === "ask-peza") return <AskPezaTab />; // ⭐ Added
+      if (currentMiniTab === "ask-peza") return <AskPezaTab />;
       if (currentMiniTab === "articles") return <ArticlesTab />;
       if (currentMiniTab === "upgrades") return (
         <UpgradesTab users={directoryUsers} isFetching={isFetchingUsers} onUpgrade={requestUpdatePlan} />

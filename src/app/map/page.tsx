@@ -9,14 +9,19 @@ import type { MapMarker, MapFilter } from "@/components/map/PezaMap";
 import { getAllProperties } from "@/services/propertyService";
 import { getAllServices } from "@/services/serviceService";
 import { getAllProducts } from "@/services/productService";
+import { getMapPoints, deleteMapPoint } from "@/services/mapPointService";
 import type { Property } from "@/types/property";
 import type { Service } from "@/types/service";
 import type { Product } from "@/types/product";
-import { Home, Wrench, ShoppingBag, Layers, Navigation } from "lucide-react";
+import type { MapPoint } from "@/types/mapPoint";
+import type { DirectoryUser } from "@/components/admin/types";
+import { Home, Wrench, ShoppingBag, Layers, Navigation, MapPin, Briefcase } from "lucide-react";
 import { useAuth } from "@/lib/AuthContext";
 import { isAdminEmail } from "@/lib/admin";
 import { hideProperty } from "@/services/adminActionsService";
 import { hideListingAdmin } from "@/services/adminPowerService";
+import { getDocs, query, collection, where } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 import { toast } from "sonner";
 
 const PezaMap = dynamic(
@@ -35,8 +40,10 @@ const PezaMap = dynamic(
 const FILTERS: { id: MapFilter; label: string; icon: typeof Layers }[] = [
   { id: "all", label: "All", icon: Layers },
   { id: "properties", label: "Rooms", icon: Home },
+  { id: "providers", label: "Providers", icon: Briefcase },
   { id: "services", label: "Services", icon: Wrench },
   { id: "products", label: "Products", icon: ShoppingBag },
+  { id: "landmarks", label: "Landmarks", icon: MapPin },
 ];
 
 export default function MapPage() {
@@ -46,21 +53,37 @@ export default function MapPage() {
   const [properties, setProperties] = useState<Property[]>([]);
   const [services, setServices] = useState<Service[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [landmarks, setLandmarks] = useState<MapPoint[]>([]);
+  const [providers, setProviders] = useState<DirectoryUser[]>([]);
   const [isFetching, setIsFetching] = useState(true);
   const [filter, setFilter] = useState<MapFilter>("all");
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [p, s, pr] = await Promise.all([
+        const [p, s, pr, l, providerSnap] = await Promise.all([
           getAllProperties(),
           getAllServices(),
           getAllProducts(),
+          getMapPoints().catch(() => []),
+          getDocs(query(
+            collection(db, "users"),
+            where("role", "==", "service_provider"),
+            where("verificationStatus", "==", "approved")
+          )).catch(() => null)
         ]);
-        // Filter out hidden items immediately on load
+
         setProperties(p.filter((x) => x.isActive !== false && !x.adminHidden));
         setServices(s.filter((x) => !x.adminHidden));
         setProducts(pr.filter((x) => !x.adminHidden));
+        setLandmarks(l);
+
+        if (providerSnap) {
+          const pData = providerSnap.docs
+            .map((doc) => ({ uid: doc.id, ...doc.data() } as DirectoryUser))
+            .filter((x) => x.latitude != null && x.longitude != null);
+          setProviders(pData);
+        }
       } catch {
         // silent
       } finally {
@@ -72,6 +95,7 @@ export default function MapPage() {
 
   const markers: MapMarker[] = useMemo(() => {
     const list: MapMarker[] = [];
+
     properties.forEach((p) =>
       typeof p.latitude === "number" && typeof p.longitude === "number" && list.push({ kind: "property", data: p })
     );
@@ -81,27 +105,36 @@ export default function MapPage() {
     products.forEach((p) =>
       typeof p.latitude === "number" && typeof p.longitude === "number" && list.push({ kind: "product", data: p })
     );
+    landmarks.forEach((l) =>
+      typeof l.latitude === "number" && typeof l.longitude === "number" && list.push({ kind: "landmark", data: l })
+    );
+    providers.forEach((pr) =>
+      typeof pr.latitude === "number" && typeof pr.longitude === "number" && list.push({ kind: "provider", data: pr })
+    );
+
     return list;
-  }, [properties, services, products]);
+  }, [properties, services, products, landmarks, providers]);
 
   const counts = useMemo(() => {
-    let room = 0, svc = 0, prod = 0;
+    let room = 0, svc = 0, prod = 0, landmark = 0, provider = 0;
     markers.forEach((m) => {
       if (m.kind === "property") room++;
       else if (m.kind === "service") svc++;
-      else prod++;
+      else if (m.kind === "product") prod++;
+      else if (m.kind === "landmark") landmark++;
+      else if (m.kind === "provider") provider++;
     });
-    return { room, svc, prod, total: markers.length };
+    return { room, svc, prod, landmark, provider, total: markers.length };
   }, [markers]);
 
   const handleAdminHide = async (marker: MapMarker) => {
     if (!user) return;
-    
+
     const reason = window.prompt("Reason for hiding this listing from the map (shown to the owner):");
     if (!reason) return;
 
     const ctx = { adminId: user.uid, adminEmail: user.email };
-    
+
     try {
       if (marker.kind === "property") {
         await hideProperty(ctx, marker.data.id, marker.data.title, marker.data.ownerId, reason);
@@ -112,6 +145,12 @@ export default function MapPage() {
       } else if (marker.kind === "product") {
         await hideListingAdmin(ctx, "product", marker.data.id, marker.data.name, reason);
         setProducts((prev) => prev.filter((p) => p.id !== marker.data.id));
+      } else if (marker.kind === "landmark") {
+        await deleteMapPoint(marker.data.id);
+        setLandmarks((prev) => prev.filter((l) => l.id !== marker.data.id));
+      } else if (marker.kind === "provider") {
+        setProviders((prev) => prev.filter((pr) => pr.uid !== marker.data.uid));
+        toast.info("Provider removed from map view. Use Admin Panel to suspend.");
       }
       toast.success("Listing removed from the map.");
     } catch (err) {
@@ -153,7 +192,12 @@ export default function MapPage() {
                 ? counts.room
                 : f.id === "services"
                 ? counts.svc
-                : counts.prod;
+                : f.id === "products"
+                ? counts.prod
+                : f.id === "landmarks"
+                ? counts.landmark
+                : counts.provider;
+                
             return (
               <button
                 key={f.id}
@@ -214,12 +258,20 @@ export default function MapPage() {
             Rooms
           </span>
           <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full bg-[#10B981]"></span>
+            Providers
+          </span>
+          <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-full bg-[#0EA5E9]"></span>
             Services
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-full bg-[#F97316]"></span>
             Products
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block h-3 w-3 rounded-full bg-[#8B5CF6]"></span>
+            Landmarks
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-3 w-3 rounded-full bg-[#3B82F6] border-2 border-white shadow"></span>

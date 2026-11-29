@@ -38,9 +38,14 @@ export interface DirectoryUser {
   plan?: "basic" | "pro" | "full_time";
   planExpiry?: number;
 
-  // ⭐ NEW: Service Shop Plans (separate from products)
+  // ⭐ Service Shop Plans (separate from products)
   servicePlan?: "free" | "standard" | "pro";
   servicePlanExpiry?: number | null;
+
+  // ⭐ ADDED: GPS Location fields for Service Providers
+  latitude?: number;
+  longitude?: number;
+  address?: string;
 }
 
 export interface AdminStats {
