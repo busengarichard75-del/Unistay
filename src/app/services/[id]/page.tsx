@@ -1,4 +1,3 @@
-// src/app/services/[id]/page.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -27,6 +26,7 @@ import { RelatedListings } from "@/components/shared/RelatedListings";
 import { LoginRequiredModal } from "@/components/shared/LoginRequiredModal";
 import { ServiceCard } from "@/components/services/ServiceCard";
 import { BookingModal } from "@/components/services/BookingModal";
+import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents"; // ⭐ Added GA4 helpers
 import {
   ArrowLeft,
   MapPin,
@@ -83,7 +83,10 @@ export default function ServiceDetailPage() {
     if (!id || tracked.current || !service || service.adminHidden) return;
     tracked.current = true;
     trackListing("service", id, "views");
-  }, [id, service]);
+    
+    // ⭐ GA4: view_listing (service)
+    trackDetailView("service", id, user, { university: service.universityId });
+  }, [id, service, user]);
 
   useEffect(() => {
     if (!service) return;
@@ -172,7 +175,11 @@ export default function ServiceDetailPage() {
       return;
     }
     trackListing("service", service.id, "whatsappClicks");
-    setShowBookingModal(true); // ⭐ Opens the Modal instead of WhatsApp
+    
+    // ⭐ GA4: whatsapp_click (service)
+    trackWhatsAppClick("service", service.id, user, { university: service.universityId });
+    
+    setShowBookingModal(true);
   };
 
   return (

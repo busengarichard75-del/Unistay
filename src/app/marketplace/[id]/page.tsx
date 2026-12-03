@@ -20,6 +20,7 @@ import { RelatedListings } from "@/components/shared/RelatedListings";
 import { LoginRequiredModal } from "@/components/shared/LoginRequiredModal";
 import { ProductCard } from "@/components/products/ProductCard";
 import { BuyProductModal } from "@/components/products/BuyProductModal";
+import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents"; // ⭐ GA4
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -78,7 +79,10 @@ export default function ProductDetailPage() {
     if (product.adminHidden) return;
     tracked.current = true;
     trackListing("product", id, "views");
-  }, [id, product]);
+
+    // ⭐ GA4: view_listing (product)
+    trackDetailView("product", id, user, { university: product.universityId });
+  }, [id, product, user]);
 
   useEffect(() => {
     if (!product) return;
@@ -144,7 +148,7 @@ export default function ProductDetailPage() {
     product.condition;
 
   const displayPrice = isRevealed && product.lastPrice ? product.lastPrice : product.price;
-  
+
   const handleViewMorePhotos = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!user) {
       e.preventDefault();
@@ -152,6 +156,9 @@ export default function ProductDetailPage() {
       return;
     }
     trackListing("product", product.id, "whatsappClicks");
+
+    // ⭐ GA4: whatsapp_click (product)
+    trackWhatsAppClick("product", product.id, user, { university: product.universityId });
   };
 
   const handleNegotiate = () => {
@@ -253,7 +260,6 @@ export default function ProductDetailPage() {
                         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-700">
                           <Sparkles size={14} /> Final Price Unlocked
                         </p>
-                        {/* ⚡ Changed to bright red */}
                         <p className="mt-1 text-4xl font-extrabold text-red-600 tracking-tight">
                           K{product.lastPrice?.toLocaleString()}
                         </p>
@@ -263,7 +269,6 @@ export default function ProductDetailPage() {
                       </div>
                     ) : (
                       <div className="flex items-baseline gap-3">
-                        {/* ⚡ Changed to bright red */}
                         <p className="text-4xl font-extrabold text-red-600 tracking-tight">
                           K{product.price.toLocaleString()}
                         </p>
@@ -275,7 +280,6 @@ export default function ProductDetailPage() {
                       </div>
                     )}
 
-                    {/* Actions Row */}
                     <div className="mt-2 flex flex-col gap-3 sm:flex-row">
                       {!isSold && (
                         <button
@@ -290,7 +294,7 @@ export default function ProductDetailPage() {
                           Buy Product
                         </button>
                       )}
-                      
+
                       {!isSold && !isRevealed && (
                         <button
                           type="button"

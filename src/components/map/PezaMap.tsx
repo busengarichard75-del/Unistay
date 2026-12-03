@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useMemo } from "react";
-import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, Marker, Popup, Tooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { LocateFixed, Trash2 } from "lucide-react";
@@ -55,7 +55,7 @@ const propertyIcon = makePin("#4A90D9", "🏠");
 const serviceIcon = makePin("#0EA5E9", "🛠️");
 const productIcon = makePin("#F97316", "🛒");
 const landmarkIcon = makePin("#8B5CF6", "📍");
-const providerIcon = makePin("#10B981", "💼"); 
+const providerIcon = makePin("#10B981", "💼");
 
 const userIcon = L.divIcon({
   className: "",
@@ -186,6 +186,25 @@ export function PezaMap({
 
   return (
     <div className="relative overflow-hidden rounded-2xl border border-gray-200 shadow-sm" style={{ height }}>
+      {/* ⭐ Google-Maps-style permanent label for provider pins */}
+      <style>{`
+        .provider-label {
+          background: #ffffff !important;
+          border: 1px solid #e5e7eb !important;
+          border-radius: 12px !important;
+          padding: 3px 10px !important;
+          font-size: 11px !important;
+          font-weight: 700 !important;
+          color: #111827 !important;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.12) !important;
+          white-space: nowrap !important;
+          pointer-events: none !important;
+        }
+        .provider-label::before {
+          display: none !important;
+        }
+      `}</style>
+
       <MapContainer center={center} zoom={defaultZoom} style={{ height: "100%", width: "100%" }} scrollWheelZoom={true}
         ref={(map) => { if (map) mapRef.current = map; }}>
         <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -234,8 +253,27 @@ export function PezaMap({
               : m.kind === "provider" ? "Service Provider"
               : d.description || "Campus Landmark";
 
+          // ⭐ Label for providers only
+          const providerLabel =
+            m.kind === "provider"
+              ? ((d as DirectoryUser).businessName || (d as DirectoryUser).fullName || "Provider")
+              : null;
+
           return (
             <Marker key={`${m.kind}-${d.id || d.uid}`} position={[d.latitude, d.longitude]} icon={icon}>
+              {/* ⭐ Permanent label under provider pin */}
+              {providerLabel && (
+                <Tooltip
+                  permanent
+                  direction="bottom"
+                  offset={[0, 8]}
+                  className="provider-label"
+                  opacity={1}
+                >
+                  {providerLabel}
+                </Tooltip>
+              )}
+
               <Popup>
                 <div className="min-w-[180px]">
                   <div className="flex items-center justify-between gap-2 mb-1">

@@ -1,3 +1,4 @@
+// src/services/libraryService.ts
 import {
   collection,
   addDoc,
@@ -18,6 +19,7 @@ import {
   LibraryUnlock,
 } from "@/types/library";
 import { withRetry, shouldRetryRead } from "@/lib/firestoreRetry";
+import { trackEvent } from "@/lib/analyticsEvents";
 
 const libraryRef = collection(db, "library");
 
@@ -243,11 +245,14 @@ export async function checkUnlockState(
  * Record that the user completed a challenge for this entry.
  * Firestore rules verify: caller == userId, entryId is a string,
  * challenge is either "share" or "follow", and doc ID matches pattern.
+ *
+ * ⭐ Also fires the `library_unlock` GA4 event with the entry's university.
  */
 export async function unlockMaterial(
   uid: string,
   entryId: string,
-  challenge: "share" | "follow"
+  challenge: "share" | "follow",
+  universityId?: string
 ): Promise<void> {
   try {
     const unlockId = `${uid}_${entryId}`;
@@ -259,6 +264,16 @@ export async function unlockMaterial(
       completedAt: Date.now(),
     };
     await setDoc(doc(db, "libraryUnlocks", unlockId), payload);
+
+    // ⭐ GA4: library_unlock (with item_id, item_type, university)
+    trackEvent({
+      action: "library_unlock",
+      targetId: entryId,
+      meta: {
+        challenge,
+        university: universityId || undefined,
+      },
+    });
   } catch (error) {
     console.error("Failed to record unlock:", error);
     throw error;

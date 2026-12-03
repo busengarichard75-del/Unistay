@@ -22,7 +22,7 @@ export function BookingAuthPrompt({ onClose }: BookingAuthPromptProps) {
           Sign in to book this bed space
         </h2>
         <p className="mb-6 text-sm text-gray-500">
-          You need an account to reserve a bed space on UniStay.
+          You need an account to reserve a bed space on Peza ZM.
         </p>
 
         <div className="flex flex-col gap-2">

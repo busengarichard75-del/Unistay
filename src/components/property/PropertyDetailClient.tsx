@@ -37,6 +37,8 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { sendPushNotification } from "@/lib/sendPushNotification";
 import { createNotification } from "@/services/notificationService";
 import { getUniversityShortLabel } from "@/lib/universityLabels";
+import { trackDetailView, trackEvent } from "@/lib/analyticsEvents"; // ⭐ GA4
+import { useRef } from "react";
 
 const PropertyMap = dynamic(
   () => import("@/components/map/PropertyMap").then((mod) => mod.PropertyMap),
@@ -68,6 +70,9 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
   // ─── Related listings (Pinterest sidebar) ───
   const [related, setRelated] = useState<Property[]>([]);
 
+  // ⭐ GA4: track view_listing once per mount
+  const tracked = useRef(false);
+
   useEffect(() => {
     const fetchProperty = async () => {
       try {
@@ -81,6 +86,13 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
     };
     fetchProperty();
   }, [id]);
+
+  useEffect(() => {
+    if (!property || tracked.current) return;
+    tracked.current = true;
+    // ⭐ GA4: view_listing (property)
+    trackDetailView("property", property.id, user, { university: property.universityId });
+  }, [property, user]);
 
   // Fetch related properties once the main property is loaded
   useEffect(() => {
@@ -210,6 +222,13 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
         createdAt: Date.now(),
       });
 
+      // ⭐ GA4: booking_request
+      trackEvent({
+        action: "booking_request",
+        targetId: property.id,
+        meta: { university: property.universityId },
+      });
+
       setBookingMessage(
         "Request sent! The landlord will review and approve your booking. The bed remains available until approved."
       );
@@ -300,7 +319,6 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
   const hasRooms = property.rooms && property.rooms.length > 0;
   const isVerified = property.verificationStatus === "approved";
 
-  // Sidebar title / subtitle
   const uniLabel = property.universityId
     ? getUniversityShortLabel(property.universityId)
     : undefined;
@@ -322,7 +340,6 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
           Back to Home
         </Link>
 
-        {/* ═══ Pinterest 2-column layout ═══ */}
         <div
           className={
             related.length > 0
@@ -330,9 +347,7 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
               : "grid grid-cols-1 gap-6"
           }
         >
-          {/* ─── MAIN COLUMN ─── */}
           <div className="min-w-0">
-            {/* ─── Images (click any to open lightbox) ─── */}
             {images.length > 0 && (
               <div className="mb-6">
                 {images.length === 1 ? (
@@ -589,7 +604,6 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
               )}
             </div>
 
-            {/* Mobile-only "browse more" link (hidden when sidebar is showing) */}
             {related.length === 0 && (
               <div className="mt-8 text-center">
                 <Link
@@ -603,7 +617,6 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
             )}
           </div>
 
-          {/* ─── SIDEBAR (Pinterest-style) ─── */}
           {related.length > 0 && (
             <RelatedListings
               title={relatedTitle}
@@ -621,7 +634,6 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
         </div>
       </div>
 
-      {/* ─── CONFIRMATION MODAL ─── */}
       <BookingConfirmationModal
         isOpen={showConfirmModal}
         onClose={handleCloseModal}
@@ -640,7 +652,6 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
         isSubmitting={isSubmitting}
       />
 
-      {/* ─── IMAGE LIGHTBOX ─── */}
       <ImageLightbox
         images={images}
         initialIndex={lightboxIndex ?? 0}

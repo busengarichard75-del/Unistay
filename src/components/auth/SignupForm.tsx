@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { universities } from "@/data/universities";
+import { trackEvent } from "@/lib/analyticsEvents";
 
 export default function SignupForm() {
   const router = useRouter();
@@ -87,6 +88,12 @@ export default function SignupForm() {
       }
 
       await setDoc(doc(db, "users", user.uid), userData);
+
+      // ⭐ GA4: sign_up event
+      trackEvent({
+        action: "user_signup",
+        meta: { method: "email", role },
+      });
 
       toast.success("Account created successfully!");
       router.push(role === "landlord" ? "/dashboard/landlord" : "/");

@@ -180,7 +180,8 @@ export default function LibraryDetailPage({ params }: PageProps) {
         window.open(PEZA_FACEBOOK_URL, "_blank", "noopener,noreferrer");
       }
 
-      await unlockMaterial(uid, entry.id, challenge);
+      // ⭐ Passed entry.universityId to fire the library_unlock GA4 event
+      await unlockMaterial(uid, entry.id, challenge, entry.universityId);
       setIsUnlocked(true);
       toast.success("Material unlocked! 🎉");
     } catch (err) {

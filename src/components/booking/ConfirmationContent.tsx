@@ -49,7 +49,7 @@ export function ConfirmationContent() {
   if (!booking) return <p>Booking not found.</p>;
 
   const hasConfirmation = booking.confirmationId && booking.confirmationCode;
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://unistay-6634c.web.app";
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://pezazm.com";
   const verifyUrl = `${baseUrl}/verify/${booking.id}?token=${booking.verificationToken || ""}`;
   const isConfirmed = booking.status === "confirmed";
 
@@ -65,7 +65,7 @@ export function ConfirmationContent() {
     <div id="confirmation-card" className="bg-white rounded-2xl shadow-lg p-8 print:shadow-none print:p-4">
       {/* Header */}
       <div className="text-center border-b pb-4 mb-4">
-        <h1 className="text-2xl font-bold text-[var(--nexora-navy)]">UniStay Booking Confirmation</h1>
+        <h1 className="text-2xl font-bold text-[var(--nexora-navy)]">Peza ZM Booking Confirmation</h1>
         <p className="text-sm text-gray-500">Official booking pass</p>
       </div>
 
@@ -153,7 +153,7 @@ export function ConfirmationContent() {
       {/* Footer */}
       <div className="mt-6 text-center text-xs text-gray-400 border-t pt-4">
         <p>This confirmation is valid for the stated booking.</p>
-        <p>For questions, contact UniStay support.</p>
+        <p>For questions, contact Peza ZM support.</p>
       </div>
 
       {/* Print button */}
