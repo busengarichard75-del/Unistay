@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState, useRef, useEffect } from "react";
 import { signOut } from "firebase/auth";
 import {
-  Plus, ClipboardList, Calendar, ShieldCheck, LogOut, Settings,
+  Plus, ClipboardList, Calendar, CalendarDays, ShieldCheck, LogOut, Settings,
   LayoutDashboard, ChevronDown, ChevronRight, Menu, X, Bell,
   Wrench, ShoppingBag, Store, Map as MapIcon, MapPin, User as UserIcon,
   BookOpen, Heart, Home as HomeIcon, Rocket, Users, Sparkles, Newspaper
@@ -42,8 +42,9 @@ export function Navbar() {
   const [isAskPezaOpen, setIsAskPezaOpen] = useState(false);
   const [askPezaQuery, setAskPezaQuery] = useState("");
 
-  // Limits State
-  const [isAtLimit, setIsAtLimit] = useState(false);
+  // ⭐ Separate limits
+  const [isAtProductLimit, setIsAtProductLimit] = useState(false);
+  const [isAtServiceLimit, setIsAtServiceLimit] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const { counts, unreadCount } = useNotifications();
@@ -57,7 +58,7 @@ export function Navbar() {
     return null;
   }
 
-  // ⭐ Check limits for providers
+  // ⭐ Check limits for providers (split into two independent flags)
   useEffect(() => {
     if (!user || effectiveRole !== "service_provider") return;
     
@@ -73,10 +74,11 @@ export function Navbar() {
         const productLimit = getPlanLimit(user.plan, user.planExpiry);
         const serviceLimit = getServicePlanLimit(user.servicePlan, user.servicePlanExpiry);
 
-        const productFull = products.length >= productLimit;
-        const serviceFull = services.length >= serviceLimit;
+        const productFull = productLimit !== Infinity && products.length >= productLimit;
+        const serviceFull = serviceLimit !== Infinity && services.length >= serviceLimit;
 
-        setIsAtLimit(productFull || serviceFull);
+        setIsAtProductLimit(productFull);
+        setIsAtServiceLimit(serviceFull);
       } catch {
         // silent
       }
@@ -162,13 +164,18 @@ export function Navbar() {
     window.dispatchEvent(new CustomEvent("openAskPeza"));
   };
 
-  const handleAddListingClick = (e: React.MouseEvent) => {
-    if (isAtLimit) {
+  // ⭐ Separate handlers — each checks its own limit
+  const handleAddProductClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isAtProductLimit) {
       e.preventDefault();
-      // Open the relevant upgrade modal based on what's full, or both
       setShowProductUpgradeModal(true);
+    }
+  };
+
+  const handleAddServiceClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (isAtServiceLimit) {
+      e.preventDefault();
       setShowServiceUpgradeModal(true);
-      toast.error("You have reached your listing limit. Please upgrade to add more.");
     }
   };
 
@@ -203,24 +210,35 @@ export function Navbar() {
                     </>
                   )}
 
+                  {/* ⭐ Provider — split buttons */}
                   {effectiveRole === "service_provider" && (
                     <>
-                      {/* ⭐ CONDITIONAL ADD LISTING BUTTON */}
-                      {isAtLimit ? (
-                        <button onClick={handleAddListingClick} className="flex items-center gap-1 text-sm font-medium text-amber-400 hover:text-amber-300 cursor-pointer">
-                          <Plus size={16} /> Add Listing (Limit Reached)
-                        </button>
-                      ) : (
-                        <Link href="/dashboard/provider/add-listing" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white">
-                          <Plus size={16} /> Add Listing
-                        </Link>
-                      )}
-                      
+                      <Link
+                        href="/dashboard/provider/add-listing?type=product"
+                        onClick={handleAddProductClick}
+                        className={`flex items-center gap-1 text-sm font-medium ${isAtProductLimit ? "text-amber-400 hover:text-amber-300" : "text-gray-300 hover:text-white"}`}
+                      >
+                        <ShoppingBag size={16} /> Add Product{isAtProductLimit && " (Full)"}
+                      </Link>
+                      <Link
+                        href="/dashboard/provider/add-listing?type=service"
+                        onClick={handleAddServiceClick}
+                        className={`flex items-center gap-1 text-sm font-medium ${isAtServiceLimit ? "text-amber-400 hover:text-amber-300" : "text-gray-300 hover:text-white"}`}
+                      >
+                        <Wrench size={16} /> Add Service{isAtServiceLimit && " (Full)"}
+                      </Link>
                       <Link href="/dashboard/provider" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Store size={16} /> My Listings</Link>
+                      <Link href="/dashboard/provider/appointments" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><CalendarDays size={16} /> Appointments</Link>
                     </>
                   )}
 
-                  {effectiveRole === "student" && <Link href="/dashboard/student" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Calendar size={16} /> My Bookings</Link>}
+                  {/* ⭐ Student — bookings + appointments */}
+                  {effectiveRole === "student" && (
+                    <>
+                      <Link href="/dashboard/student" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Calendar size={16} /> My Bookings</Link>
+                      <Link href="/dashboard/student/appointments" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><CalendarDays size={16} /> My Appointments</Link>
+                    </>
+                  )}
                 </div>
 
                 <div className="relative">
@@ -253,7 +271,9 @@ export function Navbar() {
                       <div className="py-1">
                         {effectiveRole === "landlord" && <Link href="/dashboard/landlord" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><LayoutDashboard size={16} /> Dashboard</Link>}
                         {effectiveRole === "student" && <Link href="/dashboard/student" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><LayoutDashboard size={16} /> Dashboard</Link>}
+                        {effectiveRole === "student" && <Link href="/dashboard/student/appointments" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><CalendarDays size={16} /> My Appointments</Link>}
                         {effectiveRole === "service_provider" && <Link href="/dashboard/provider" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><LayoutDashboard size={16} /> My Dashboard</Link>}
+                        {effectiveRole === "service_provider" && <Link href="/dashboard/provider/appointments" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><CalendarDays size={16} /> My Appointments</Link>}
 
                         <button onClick={openAskPeza} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium text-purple-600 hover:bg-purple-50 transition-colors"><Sparkles size={16} /> Ask Peza Concierge</button>
                         <Link href="/campus-match" onClick={() => setIsMenuOpen(false)} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"><Users size={16} /> Find a Partner</Link>
@@ -331,21 +351,33 @@ export function Navbar() {
                   </>
                 )}
 
+                {/* ⭐ Provider — split buttons (mobile) */}
                 {effectiveRole === "service_provider" && (
                   <>
-                    {/* ⭐ CONDITIONAL ADD LISTING (Mobile) */}
-                    {isAtLimit ? (
-                      <button onClick={() => { setIsMobileMenuOpen(false); handleAddListingClick(new MouseEvent("click") as any); }} className="flex w-full items-center gap-3 rounded-xl bg-amber-500/10 px-4 py-3 text-left text-sm font-medium text-amber-300 transition-colors hover:bg-amber-500/20">
-                        <Plus size={16} /> Add Listing (Limit Reached)
-                      </button>
-                    ) : (
-                      <DrawerLink href="/dashboard/provider/add-listing" icon={<Plus size={16} />} label="Add Listing" />
-                    )}
+                    <DrawerLink
+                      href="/dashboard/provider/add-listing?type=product"
+                      icon={<ShoppingBag size={16} />}
+                      label={`Add Product${isAtProductLimit ? " (Full)" : ""}`}
+                      onClick={handleAddProductClick}
+                    />
+                    <DrawerLink
+                      href="/dashboard/provider/add-listing?type=service"
+                      icon={<Wrench size={16} />}
+                      label={`Add Service${isAtServiceLimit ? " (Full)" : ""}`}
+                      onClick={handleAddServiceClick}
+                    />
                     <DrawerLink href="/dashboard/provider" icon={<Store size={16} />} label="My Listings" />
+                    <DrawerLink href="/dashboard/provider/appointments" icon={<CalendarDays size={16} />} label="Appointments" />
                   </>
                 )}
 
-                {effectiveRole === "student" && <DrawerLink href="/dashboard/student" icon={<Calendar size={16} />} label="My Bookings" />}
+                {/* ⭐ Student — bookings + appointments (mobile) */}
+                {effectiveRole === "student" && (
+                  <>
+                    <DrawerLink href="/dashboard/student" icon={<Calendar size={16} />} label="My Bookings" />
+                    <DrawerLink href="/dashboard/student/appointments" icon={<CalendarDays size={16} />} label="My Appointments" />
+                  </>
+                )}
 
                 <div className="my-3 border-t border-white/10" />
 
@@ -393,7 +425,17 @@ function QuickNavIcon({ href, label, icon, accent, isActive }: { href: string; l
   );
 }
 
-function DrawerLink({ href, icon, label, onClick }: { href: string; icon: React.ReactNode; label: string; onClick?: () => void }) {
+function DrawerLink({
+  href,
+  icon,
+  label,
+  onClick,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  label: string;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
+}) {
   return (
     <Link href={href} onClick={onClick} className="flex items-center gap-3 rounded-xl bg-white/[0.06] px-4 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10">
       <span className="text-white/70">{icon}</span><span className="flex-1">{label}</span><ChevronRight size={14} className="text-white/30" />

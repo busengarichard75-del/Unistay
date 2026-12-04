@@ -86,7 +86,7 @@ export default function ProviderDashboardPage() {
   const planLimit = getPlanLimit(user?.plan, user?.planExpiry);
   const planName = PLANS[effectivePlan].name;
   const limitLabel = planLimit === Infinity ? "∞" : planLimit;
-  const isAtProductLimit = products.length >= planLimit;
+  const isAtProductLimit = planLimit !== Infinity && products.length >= planLimit;
   
   const isExpiredPlan = !!user?.plan && user.plan !== "basic" && !!user.planExpiry && user.planExpiry < now;
   const planDaysRemaining = user?.planExpiry && user.plan !== "basic" && !isExpiredPlan ? Math.ceil((user.planExpiry - now) / 86400000) : null;
@@ -97,7 +97,7 @@ export default function ProviderDashboardPage() {
   const serviceLimit = getServicePlanLimit(user?.servicePlan, user?.servicePlanExpiry);
   const servicePlanName = SERVICE_PLANS[effectiveServicePlan].name;
   const serviceLimitLabel = serviceLimit === Infinity ? "∞" : serviceLimit;
-  const isAtServiceLimit = services.length >= serviceLimit;
+  const isAtServiceLimit = serviceLimit !== Infinity && services.length >= serviceLimit;
 
   const isExpiredServicePlan = !!user?.servicePlan && user.servicePlan !== "free" && !!user.servicePlanExpiry && user.servicePlanExpiry < now;
   const servicePlanDaysRemaining = user?.servicePlanExpiry && user.servicePlan !== "free" && !isExpiredServicePlan ? Math.ceil((user.servicePlanExpiry - now) / 86400000) : null;
@@ -200,7 +200,7 @@ export default function ProviderDashboardPage() {
           </div>
         </div>
 
-        {/* ─────── ⭐ APPOINTMENTS BUTTON ─────── */}
+        {/* ─────── APPOINTMENTS BUTTON ─────── */}
         <div className="mt-4">
           <Link href="/dashboard/provider/appointments" className="flex w-full items-center justify-between rounded-2xl bg-indigo-50 border border-indigo-100 p-4 text-left transition-all hover:scale-[1.01] hover:shadow-sm">
             <div className="flex items-center gap-3">
@@ -281,31 +281,93 @@ export default function ProviderDashboardPage() {
           </div>
         )}
 
-        {/* ⭐ ADD LISTING BUTTON (WITH DISABLED STATE) */}
+        {/* ⭐ ADD LISTING — SPLIT INTO TWO INDEPENDENT BUTTONS */}
         {isVerified ? (
-          <div className="mt-6">
-            {isAtProductLimit || isAtServiceLimit ? (
-              <button disabled className="flex w-full items-center gap-4 rounded-2xl bg-gray-200 border border-gray-300 p-5 text-left text-gray-500 shadow-inner cursor-not-allowed">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gray-300 text-gray-500"><AlertCircle size={24} /></div>
+          <div className="mt-6 space-y-3">
+            {/* Add Product — independent from services */}
+            {isAtProductLimit ? (
+              <button
+                onClick={() => setShowUpgradeModal(true)}
+                className="flex w-full items-center gap-4 rounded-2xl border-2 border-amber-200 bg-amber-50 p-5 text-left shadow-sm transition-all hover:border-amber-300"
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600">
+                  <ShoppingBag size={24} />
+                </div>
                 <div className="flex-1">
-                  <p className="text-lg font-bold text-gray-700">Listing Limit Reached</p>
-                  <p className="text-sm text-gray-500">
-                    {isAtProductLimit && isAtServiceLimit ? "You have reached both your Product and Service limits." : isAtServiceLimit ? "You have reached your Service limit." : "You have reached your Product limit."} Use the Upgrade buttons above to add more.
+                  <p className="text-base font-bold text-amber-900">Product limit reached</p>
+                  <p className="text-xs text-amber-700">
+                    You've used all {limitLabel} product slots on your {planName} plan. Tap to upgrade.
                   </p>
                 </div>
+                <ChevronRight size={18} className="text-amber-500" />
               </button>
             ) : (
-              <Link href="/dashboard/provider/add-listing" className={`flex w-full items-center gap-4 rounded-2xl p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98] ${effectivePlan === "full_time" ? "bg-gradient-to-r from-amber-500 to-yellow-500" : effectivePlan === "pro" ? "bg-gradient-to-r from-indigo-500 to-purple-600" : "bg-gradient-to-r from-blue-500 to-indigo-600"}`}>
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20"><Plus size={24} /></div>
-                <div className="flex-1">
-                  <p className="text-lg font-bold">{hasAnyListing ? "Add Another Listing" : "Add Your First Listing"}</p>
-                  <p className="text-sm text-white/80">Create a Service or Product listing</p>
+              <Link
+                href="/dashboard/provider/add-listing?type=product"
+                className={`flex w-full items-center gap-4 rounded-2xl p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98] ${
+                  effectivePlan === "full_time"
+                    ? "bg-gradient-to-r from-amber-500 to-yellow-500"
+                    : effectivePlan === "pro"
+                    ? "bg-gradient-to-r from-indigo-500 to-purple-600"
+                    : "bg-gradient-to-r from-blue-500 to-indigo-600"
+                }`}
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
+                  <ShoppingBag size={24} />
                 </div>
+                <div className="flex-1">
+                  <p className="text-base font-bold">
+                    {products.length === 0 ? "Add Your First Product" : "Add Another Product"}
+                  </p>
+                  <p className="text-xs text-white/80">
+                    {products.length}/{limitLabel} used · Sell phones, books, food…
+                  </p>
+                </div>
+                <ChevronRight size={18} className="text-white/70" />
+              </Link>
+            )}
+
+            {/* Add Service — independent from products */}
+            {isAtServiceLimit ? (
+              <button
+                onClick={() => setShowServiceUpgradeModal(true)}
+                className="flex w-full items-center gap-4 rounded-2xl border-2 border-purple-200 bg-purple-50 p-5 text-left shadow-sm transition-all hover:border-purple-300"
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-purple-100 text-purple-600">
+                  <Wrench size={24} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-base font-bold text-purple-900">Service limit reached</p>
+                  <p className="text-xs text-purple-700">
+                    You've used all {serviceLimitLabel} service slots on your {servicePlanName} plan. Tap to upgrade.
+                  </p>
+                </div>
+                <ChevronRight size={18} className="text-purple-500" />
+              </button>
+            ) : (
+              <Link
+                href="/dashboard/provider/add-listing?type=service"
+                className="flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-500 p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]"
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
+                  <Wrench size={24} />
+                </div>
+                <div className="flex-1">
+                  <p className="text-base font-bold">
+                    {services.length === 0 ? "Add Your First Service" : "Add Another Service"}
+                  </p>
+                  <p className="text-xs text-white/80">
+                    {services.length}/{serviceLimitLabel} used · Barber, printing, repairs…
+                  </p>
+                </div>
+                <ChevronRight size={18} className="text-white/70" />
               </Link>
             )}
           </div>
         ) : (
-          <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 text-center"><p className="text-sm font-medium text-gray-700">Add Listing is locked until your account is verified</p></div>
+          <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 text-center">
+            <p className="text-sm font-medium text-gray-700">Add Listing is locked until your account is verified</p>
+          </div>
         )}
 
         <div className="mt-8">

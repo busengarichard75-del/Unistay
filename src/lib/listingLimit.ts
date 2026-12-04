@@ -16,20 +16,23 @@ export async function assertUnderListingLimit(ownerId: string): Promise<void> {
 
   if (limit === Infinity) return;
 
-  const [productsSnap, servicesSnap] = await Promise.all([
+  // ⭐ FIXED: count products + properties (NOT services)
+  const [productsSnap, propertiesSnap] = await Promise.all([
     getDocs(query(collection(db, "products"), where("ownerId", "==", ownerId))),
-    getDocs(query(collection(db, "services"), where("ownerId", "==", ownerId))),
+    getDocs(query(collection(db, "properties"), where("ownerId", "==", ownerId))),
   ]);
 
-  const total = productsSnap.size + servicesSnap.size;
+  const total = productsSnap.size + propertiesSnap.size;
 
   if (total >= limit) {
-    throw new Error(`Listing limit reached (${total}/${limit}). Upgrade your plan to add more listings.`);
+    throw new Error(
+      `Listing limit reached (${total}/${limit}). You can add more products or properties by upgrading your plan.`
+    );
   }
 }
 
 /**
- * ⭐ STRICT LIMIT: Enforces Service limits based on the dedicated Service Plan.
+ * Enforces Service limits based on the dedicated Service Plan.
  */
 export async function assertUnderServiceLimit(ownerId: string): Promise<void> {
   const userSnap = await getDoc(doc(db, "users", ownerId));

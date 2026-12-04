@@ -1,5 +1,4 @@
 // src/services/serviceService.ts
-
 import {
   collection,
   addDoc,
@@ -15,18 +14,13 @@ import {
 import { db } from "@/lib/firebase";
 import { Service } from "@/types/service";
 import { withRetry, shouldRetryRead } from "@/lib/firestoreRetry";
-import { assertUnderListingLimit } from "@/lib/listingLimit";
+import { assertUnderServiceLimit } from "@/lib/listingLimit"; // ⭐ FIXED import
 
 const servicesRef = collection(db, "services");
 
-/**
- * Create a service.
- * ⚠️ Not retried — writes must not run twice.
- * ⚠️ Enforces the owner's plan listing cap before writing.
- */
 export async function addService(data: Omit<Service, "id">): Promise<string> {
   try {
-    await assertUnderListingLimit(data.ownerId);
+    await assertUnderServiceLimit(data.ownerId); // ⭐ FIXED: was assertUnderListingLimit
     const docRef = await addDoc(servicesRef, data);
     return docRef.id;
   } catch (error) {
@@ -35,10 +29,6 @@ export async function addService(data: Omit<Service, "id">): Promise<string> {
   }
 }
 
-/**
- * Get a service by ID.
- * ⚡ Network-resilient: 3 attempts × 15s timeout with exponential backoff.
- */
 export async function getServiceById(id: string): Promise<Service | null> {
   try {
     const snap = await withRetry(
@@ -53,10 +43,6 @@ export async function getServiceById(id: string): Promise<Service | null> {
   }
 }
 
-/**
- * Get all services (newest first).
- * ⚡ Network-resilient: 3 attempts × 15s timeout.
- */
 export async function getAllServices(): Promise<Service[]> {
   try {
     const q = query(servicesRef, orderBy("createdAt", "desc"));
@@ -71,10 +57,6 @@ export async function getAllServices(): Promise<Service[]> {
   }
 }
 
-/**
- * Get services owned by a specific provider (newest first).
- * ⚡ Network-resilient: 3 attempts × 15s timeout.
- */
 export async function getServicesByOwner(ownerId: string): Promise<Service[]> {
   try {
     const q = query(
@@ -93,10 +75,6 @@ export async function getServicesByOwner(ownerId: string): Promise<Service[]> {
   }
 }
 
-/**
- * Update a service.
- * ⚠️ Not retried — writes must not run twice.
- */
 export async function updateService(
   id: string,
   data: Partial<Service>
@@ -109,10 +87,6 @@ export async function updateService(
   }
 }
 
-/**
- * Delete a service.
- * ⚠️ Not retried — writes must not run twice.
- */
 export async function deleteService(id: string): Promise<void> {
   try {
     await deleteDoc(doc(db, "services", id));
@@ -122,19 +96,6 @@ export async function deleteService(id: string): Promise<void> {
   }
 }
 
-/**
- * Get services in the same category, for "related listings" sidebars.
- *
- * - Excludes a specific ID (the current listing being viewed).
- * - Optional universityId — when provided, prioritizes that campus.
- * - Same sort order as browse page (newest first).
- * - ⚡ Network-resilient: 3 attempts × 15s timeout.
- *
- * @param category      Category to fetch (e.g., "barber")
- * @param excludeId     The current listing's ID (won't be returned)
- * @param universityId  Optional — when set, prioritizes that campus
- * @param limit         Max items to return (default 8)
- */
 export async function getServicesByCategory(
   category: string,
   excludeId: string,
@@ -156,8 +117,6 @@ export async function getServicesByCategory(
       .map((d) => ({ id: d.id, ...d.data() } as Service))
       .filter((s) => !s.adminHidden && s.id !== excludeId);
 
-    // If we have a university, prioritize same-campus items — but don't
-    // exclude items from other campuses (they're still relevant).
     if (universityId) {
       items = items.sort((a, b) => {
         const aMatch = a.universityId === universityId ? 0 : 1;

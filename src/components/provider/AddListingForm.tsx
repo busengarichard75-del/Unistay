@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { useAuth } from "@/lib/AuthContext";
@@ -83,13 +83,18 @@ async function notifyFollowersOfNewListing(
 
 export function AddListingForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
   const userLocation = useGeolocation();
   
   // ⭐ Cast user to safely access new provider default fields
   const u = user as any;
 
-  const [type, setType] = useState<ListingType>("service");
+  // ⭐ Initialize listing type from ?type= query param
+  const initialType = searchParams.get("type");
+  const [type, setType] = useState<ListingType>(
+    initialType === "product" ? "product" : "service"
+  );
 
   // Common
   const [title, setTitle] = useState("");
