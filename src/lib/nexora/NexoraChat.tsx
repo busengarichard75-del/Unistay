@@ -91,7 +91,7 @@ export function NexoraChat() {
       // or if it's the generic "I'm not sure about that" message.
       // A more precise way: we could modify the controller to return a flag, but this works.
       const isFallback = response.text.includes("I'm not sure about that") ||
-                         response.text.includes("contact support on +260 0771319817");
+                         response.text.includes("contact support on +260 771 319 817");
 
       if (isFallback && user) {
         // Fire and forget – don't await

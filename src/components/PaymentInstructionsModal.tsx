@@ -17,8 +17,8 @@ import { BookingCountdown } from "@/components/BookingCountdown";
 import { auth } from "@/lib/firebase";
 
 const AGENT_FEE = "K100";
-const SUPPORT_PHONE_DISPLAY = "+260 0771319817";
-const SUPPORT_PHONE_TEL = "+2600771319817";
+const SUPPORT_PHONE_DISPLAY = "+260 771 319 817";
+const SUPPORT_PHONE_TEL = "+260771319817";
 const STATUS_CHECK_INTERVAL = 4000;
 
 interface PaymentInstructionsModalProps {

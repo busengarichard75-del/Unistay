@@ -50,7 +50,7 @@ const PILLARS = [
   { icon: Lock, title: "Private by Default", line: "Exact address and landlord contact only shown after confirmation." },
   { icon: MessageCircle, title: "Direct Contact", line: "WhatsApp your landlord the moment you're confirmed." },
   { icon: Zap, title: "Book in Minutes", line: "Request a bed in under 2 minutes from your phone." },
-  { icon: Phone, title: "Real Zambian Support", line: "Call us anytime on +260 0771319817. Real people." },
+  { icon: Phone, title: "Real Zambian Support", line: "Call us anytime on +260 771 319 817. Real people." },
 ];
 
 export default function WhyPezaPage() {
@@ -218,8 +218,8 @@ export default function WhyPezaPage() {
 
           <p className="mt-6 text-sm opacity-90">
             Still have questions? Call us on{" "}
-            <a href="tel:+2600771319817" className="font-semibold underline">
-              +260 0771319817
+            <a href="tel:+260771319817" className="font-semibold underline">
+              +260 771 319 817
             </a>
           </p>
 

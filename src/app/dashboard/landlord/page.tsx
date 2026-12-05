@@ -844,7 +844,7 @@ export default function LandlordDashboardPage() {
                 <div className="rounded-lg bg-blue-50 p-4 text-sm text-blue-800">
                   <p className="font-medium">Payment Instructions</p>
                   <p className="mt-1">Pay <strong>K100</strong> via Mobile Money to:</p>
-                  <p className="mt-1 font-mono text-base">+260 0771319817</p>
+                  <p className="mt-1 font-mono text-base">+260 771 319 817</p>
                   <p className="mt-1 text-xs text-blue-600">Reference: Boost {boostPropertyId?.slice(0, 8)}</p>
                 </div>
                 <p className="text-xs text-gray-500">

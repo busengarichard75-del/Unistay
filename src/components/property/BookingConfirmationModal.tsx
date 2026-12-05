@@ -16,7 +16,7 @@ interface BookingConfirmationModalProps {
   isSubmitting: boolean;
 }
 
-const SUPPORT_PHONE = "+260 0771319817";
+const SUPPORT_PHONE = "+260 771 319 817";
 
 export function BookingConfirmationModal({
   isOpen,

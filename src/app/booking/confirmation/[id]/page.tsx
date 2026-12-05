@@ -254,7 +254,7 @@ export default async function BookingConfirmationPage({ params }: ConfirmationPa
             <div className="border-t border-gray-100 pt-4 text-center text-[10px] text-gray-400">
               <p>This confirmation is valid for the stated booking.</p>
               <p className="mt-0.5">
-                For questions, contact Peza support at +260 0771319817 or pezaaccommodation@gmail.com
+                For questions, contact Peza support at +260 771 319 817 or pezaaccommodation@gmail.com
               </p>
             </div>
           </div>

@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 </td></tr>
 <tr><td style="padding:16px 24px 24px;border-top:1px solid #E2EBF7;">
 <p style="margin:0;font-size:12px;color:#718096;text-align:center;">— The Peza Team</p>
-<p style="margin:6px 0 0;font-size:12px;color:#4A90D9;text-align:center;">📞 +260 0771319817 · pezaaccommodation@gmail.com</p>
+<p style="margin:6px 0 0;font-size:12px;color:#4A90D9;text-align:center;">📞 +260 771 319 817 · pezaaccommodation@gmail.com</p>
 </td></tr>
 </table></td></tr></table></body></html>`.trim();
 

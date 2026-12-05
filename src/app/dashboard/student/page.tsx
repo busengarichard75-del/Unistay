@@ -36,7 +36,7 @@ const PropertyMap = dynamic(
   { ssr: false }
 );
 
-const PAYMENT_NUMBER = "+260 0771319817";
+const PAYMENT_NUMBER = "+260 771 319 817";
 
 function statusMessage(booking: Booking) {
   if (!booking || !booking.status) return { text: "Status unknown", color: "var(--nexora-text-secondary)" };

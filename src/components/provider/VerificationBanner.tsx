@@ -42,11 +42,11 @@ export function VerificationBanner({ user }: { user: User }) {
           {user.verificationReason || "Please contact Peza support for details."}
         </p>
         <a
-          href="tel:+2600771319817"
+          href="tel:+260771319817"
           className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-red-700 hover:underline"
         >
           <Phone size={12} />
-          Contact support: +260 0771319817
+          Contact support: +260 771 319 817
         </a>
       </div>
     </div>

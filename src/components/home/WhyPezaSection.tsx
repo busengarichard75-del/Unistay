@@ -41,7 +41,7 @@ const PILLARS = [
   {
     icon: Phone,
     title: "Real Zambian Support",
-    line: "Call us anytime on +260 0771319817. Real people.",
+    line: "Call us anytime on +260 771 319 817. Real people.",
   },
 ];
 

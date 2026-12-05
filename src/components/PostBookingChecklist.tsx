@@ -32,8 +32,8 @@ import {
 import { createNotification } from "@/services/notificationService";
 import { sendPushNotification } from "@/lib/sendPushNotification";
 
-const SUPPORT_PHONE_DISPLAY = "+260 0771319817";
-const SUPPORT_PHONE_TEL = "+2600771319817";
+const SUPPORT_PHONE_DISPLAY = "+260 771 319 817";
+const SUPPORT_PHONE_TEL = "+260771319817";
 const ADMIN_EMAIL = "busengarichard75@gmail.com";
 
 // ─── Phone normalization for WhatsApp wa.me links ─────────────

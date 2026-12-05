@@ -15,7 +15,7 @@ const BRAND = {
   gray: "#718096",
   text: "#1A365D",
   subtext: "#4A5568",
-  supportPhone: "+260 0771319817",
+  supportPhone: "+260 771 319 817",
   supportEmail: "pezaaccommodation@gmail.com",
 };
 
@@ -227,7 +227,7 @@ export function bookingApprovedTemplate({
     ctaButton("Pay & Confirm →", passUrl) +
     nextSteps([
       "Open your dashboard and tap 'Pay K100 Now'",
-      "Send K100 to +260 0771319817 with the reference shown",
+      "Send K100 to +260 771 319 817 with the reference shown",
       "Peza verifies and confirms your booking",
       "You'll then be connected with your landlord",
     ]);

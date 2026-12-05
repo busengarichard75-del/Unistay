@@ -5,7 +5,7 @@ import { X, Sparkles, Copy, Check, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { BOOST_TIERS, BoostDuration } from "@/types/service";
 
-const PAYMENT_NUMBER_DISPLAY = "+260 0771319817";
+const PAYMENT_NUMBER_DISPLAY = "+260 771 319 817";
 const PAYMENT_NUMBER_RAW = "260771319817";
 
 interface BoostListingModalProps {

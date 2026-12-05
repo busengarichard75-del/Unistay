@@ -242,7 +242,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "how do i send payment", "payment instructions", "how to make payment",
     ],
     response:
-      "Once your booking is approved, you'll be shown instructions to pay the K100 agent fee via Mobile Money to +260 0771319817. 📱💸 After you've paid, an admin will confirm your payment and you'll receive your booking confirmation with a QR code. Anything else I can help with? 😊",
+      "Once your booking is approved, you'll be shown instructions to pay the K100 agent fee via Mobile Money to +260 771 319 817. 📱💸 After you've paid, an admin will confirm your payment and you'll receive your booking confirmation with a QR code. Anything else I can help with? 😊",
   },
   {
     patterns: [
@@ -250,7 +250,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "can i pay in installments", "pay in parts", "split payment",
     ],
     response:
-      "The agent fee needs to be paid to confirm your booking and secure your bed space – until it's paid, the space stays available to other students. ⏳ If you're facing a genuine issue, reach out to support at +260 0771319817 to discuss your situation. 😊",
+      "The agent fee needs to be paid to confirm your booking and secure your bed space – until it's paid, the space stays available to other students. ⏳ If you're facing a genuine issue, reach out to support at +260 771 319 817 to discuss your situation. 😊",
   },
   {
     patterns: [
@@ -258,7 +258,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "other payment methods", "i don't have a mobile money account",
     ],
     response:
-      "Currently, Mobile Money is the main way to pay the agent fee on Peza. 📱 If you don't have an account, you can ask a friend or family member to send the payment on your behalf, or contact support at +260 0771319817 for help. 😊",
+      "Currently, Mobile Money is the main way to pay the agent fee on Peza. 📱 If you don't have an account, you can ask a friend or family member to send the payment on your behalf, or contact support at +260 771 319 817 for help. 😊",
   },
   {
     patterns: [
@@ -266,7 +266,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "will i get scammed", "is my money safe",
     ],
     response:
-      "Yes – payments go directly to our verified Mobile Money number, and every payment is manually confirmed by an admin before your booking is finalized. 🔒 If anything ever looks off, contact support immediately at +260 0771319817. 😊",
+      "Yes – payments go directly to our verified Mobile Money number, and every payment is manually confirmed by an admin before your booking is finalized. 🔒 If anything ever looks off, contact support immediately at +260 771 319 817. 😊",
   },
   {
     patterns: [
@@ -290,7 +290,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "paid but still pending", "payment stuck",
     ],
     response:
-      "If you've paid but it's not reflecting yet, it may just be waiting on admin confirmation. ⏳ If it's been a while, please contact support directly at +260 0771319817 with your payment details so they can look into it right away. 😊",
+      "If you've paid but it's not reflecting yet, it may just be waiting on admin confirmation. ⏳ If it's been a while, please contact support directly at +260 771 319 817 with your payment details so they can look into it right away. 😊",
   },
   {
     patterns: [
@@ -298,7 +298,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "get a refund", "money back",
     ],
     response:
-      "For refund requests, please reach out directly to support at +260 0771319817 – they'll review your specific situation and let you know the next steps. 😊",
+      "For refund requests, please reach out directly to support at +260 771 319 817 – they'll review your specific situation and let you know the next steps. 😊",
   },
 
   // ==========================================================
@@ -394,7 +394,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "fake listing", "how to avoid scams",
     ],
     response:
-      "All listings go through our landlord onboarding process, but we still recommend asking the landlord questions and, where possible, visiting the property before paying. 🔍 If something feels off, contact support at +260 0771319817. 😊",
+      "All listings go through our landlord onboarding process, but we still recommend asking the landlord questions and, where possible, visiting the property before paying. 🔍 If something feels off, contact support at +260 771 319 817. 😊",
   },
   {
     patterns: [
@@ -402,7 +402,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "property looks different in person", "misleading listing",
     ],
     response:
-      "If a property doesn't match its listing, please report it to support immediately at +260 0771319817 so we can investigate and take action with the landlord. 📸",
+      "If a property doesn't match its listing, please report it to support immediately at +260 771 319 817 so we can investigate and take action with the landlord. 📸",
   },
   {
     patterns: [
@@ -430,7 +430,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "edit my account email",
     ],
     response:
-      "You can update your email and other profile details from your Profile & Settings page in your dashboard. ✏️ If you run into trouble, reach out to support at +260 0771319817. 😊",
+      "You can update your email and other profile details from your Profile & Settings page in your dashboard. ✏️ If you run into trouble, reach out to support at +260 771 319 817. 😊",
   },
   {
     patterns: [
@@ -511,7 +511,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "talk to a human", "speak to support", "need help",
     ],
     response:
-      "You can reach Peza support directly at +260 0771319817, email us at pezaaccommodation@gmail.com, or connect with us on Facebook (https://www.facebook.com/profile.php?id=61577687234055) and TikTok (https://tiktok.com/@nexoratech_0). We're happy to help with anything I can't answer here. Is there something specific I can try to help with first? 😊",
+      "You can reach Peza support directly at +260 771 319 817, email us at pezaaccommodation@gmail.com, or connect with us on Facebook (https://www.facebook.com/profile.php?id=61577687234055) and TikTok (https://tiktok.com/@nexoratech_0). We're happy to help with anything I can't answer here. Is there something specific I can try to help with first? 😊",
   },
   {
     patterns: [
@@ -519,7 +519,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "report an issue", "something is wrong",
     ],
     response:
-      "I'm sorry to hear that. 😔 Please contact support directly at +260 0771319817 with the details, and they'll look into it right away. Thank you for letting us know. 😊",
+      "I'm sorry to hear that. 😔 Please contact support directly at +260 771 319 817 with the details, and they'll look into it right away. Thank you for letting us know. 😊",
   },
   {
     patterns: [
@@ -539,7 +539,7 @@ export const knowledgeBase: KnowledgeEntry[] = [
       "this is off topic", "unrelated question", "something else",
     ],
     response:
-      "I'm not sure about that. 🤔 You can contact support on +260 0771319817, email us at pezaaccommodation@gmail.com, or reach us on Facebook and TikTok. Is there anything about Peza I can help you with instead? 😊",
+      "I'm not sure about that. 🤔 You can contact support on +260 771 319 817, email us at pezaaccommodation@gmail.com, or reach us on Facebook and TikTok. Is there anything about Peza I can help you with instead? 😊",
   },
 
   // ==========================================================

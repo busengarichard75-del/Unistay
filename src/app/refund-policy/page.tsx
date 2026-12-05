@@ -77,7 +77,7 @@ export default function RefundPolicyPage() {
               <p className="mb-2">To request a refund for accommodation fees, you must contact us within 48 hours of the issue occurring.</p>
               <ul className="list-disc list-inside pl-2 space-y-1 text-gray-600">
                 <li>Email: <strong>pezaaccommodation@gmail.com</strong></li>
-                <li>Phone/WhatsApp: <strong>+260 0771319817</strong></li>
+                <li>Phone/WhatsApp: <strong>+260 771 319 817</strong></li>
               </ul>
               <p className="mt-3">Approved refunds will be processed back to the original payment method (Mobile Money or Bank Transfer) within 5-7 business days.</p>
             </section>

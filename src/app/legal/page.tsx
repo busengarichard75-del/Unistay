@@ -229,7 +229,7 @@ export default function LegalPage() {
               </p>
               <p className="flex items-center gap-2">
                 <Phone size={16} className="text-gray-400" />
-                <strong>Phone:</strong> +260 0771319817 (General)
+                <strong>Phone:</strong> +260 771 319 817 (General)
               </p>
               <p className="text-xs text-gray-500 mt-2">
                 For privacy, terms, or general enquiries, reach out anytime.

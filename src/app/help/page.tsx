@@ -661,7 +661,7 @@ export default function HelpPage() {
                   <p className="flex items-center gap-2">
                     <Phone size={14} className="text-gray-400" />
                     <span>
-                      <strong>General:</strong> +260 0771319817
+                      <strong>General:</strong> +260 771 319 817
                     </span>
                   </p>
                   <p className="flex items-center gap-2">

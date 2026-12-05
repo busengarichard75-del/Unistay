@@ -32,7 +32,7 @@ export function Footer() {
             <div className="space-y-2 text-sm text-gray-600">
               <p className="flex items-center gap-2">
                 <Phone size={16} className="text-gray-400" />
-                <span>+260 0771319817</span>
+                <span>+260 771 319 817</span>
               </p>
               <p className="flex items-center gap-2">
                 <Mail size={16} className="text-gray-400" />

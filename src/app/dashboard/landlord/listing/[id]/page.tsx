@@ -619,7 +619,7 @@ export default function LandlordListingDetailPage({ params }: PageProps) {
                 <p className="mt-1">
                   Pay <strong>K100</strong> via Mobile Money to:
                 </p>
-                <p className="mt-1 font-mono text-base">+260 0771319817</p>
+                <p className="mt-1 font-mono text-base">+260 771 319 817</p>
                 <p className="mt-1 text-xs text-blue-600">
                   Reference: Boost {property.id.slice(0, 8)}
                 </p>
