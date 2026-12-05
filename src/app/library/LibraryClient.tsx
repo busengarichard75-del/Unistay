@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { getDailySeed, seededShuffleById } from "@/lib/seededShuffle";
 import { StudyVibesModal } from "@/components/library/StudyVibesModal";
 import { getUniversityShortLabel } from "@/lib/universityLabels";
+import { LibraryFunnel } from "@/components/library/LibraryFunnel";
 import { getSavedSnapshot, getEmptySnapshot, subscribe } from "@/lib/savedLibrary";
 import {
   Search, BookOpen, Plus, X, SlidersHorizontal, ChevronDown,
@@ -226,7 +227,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
           </a>
         </div>
 
-        {/* STUDY VIBES */}
+        {/* STUDY VIBES - Premium Indigo Gradient */}
         <button onClick={() => setShowVibes(true)} className="group w-full flex items-center justify-between rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 p-3 text-left shadow-md transition-all hover:from-indigo-500 hover:to-blue-500 hover:shadow-lg active:scale-[0.99]">
           <div className="flex items-center gap-3">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/20 text-white shadow-sm ring-2 ring-white/10 group-hover:ring-white/30 transition-all">
@@ -240,7 +241,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
           <ArrowRight size={14} className="text-white/80 group-hover:translate-x-0.5 transition-transform" />
         </button>
 
-        {/* SPOTLIGHT */}
+        {/* SPOTLIGHT - Featured Document */}
         {spotlight && (
           <Link href={`/library/${spotlight.id}`} className="group relative block w-full overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition-all hover:shadow-md hover:border-indigo-300">
             <div className="flex items-stretch">
@@ -292,7 +293,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
           </Link>
         )}
 
-        {/* GRID */}
+        {/* GRID (Mobile First: 3 Cols, scaling up) */}
         <div className="w-full mt-1">
           {isFetching ? (
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 w-full">
@@ -316,6 +317,9 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
             </div>
           )}
         </div>
+
+        {/* ⭐ LIBRARY FUNNEL — WhatsApp alerts + links to housing/services/marketplace */}
+        <LibraryFunnel universityId={universityId} />
       </div>
 
       <Footer />
