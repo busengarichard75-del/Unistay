@@ -1,7 +1,6 @@
 // src/services/analyticsService.ts
 import {
   collection,
-  addDoc,
   getDocs,
   getCountFromServer,
   query,
@@ -68,30 +67,17 @@ function normalizePath(path: string): string {
 }
 
 // ─── Log a visit ──────────────────────────────────────────────
-export async function logVisit(data: {
+// ⚠️ DISABLED — Firestore writes removed to stay within free tier quota.
+// Analytics is now tracked via GA4 (layout.tsx gtag config).
+// Historic data in `analytics_visits` remains readable via getVisitStats().
+export async function logVisit(_data: {
   userId: string | null;
   role: VisitorRole;
   path: string;
   referrer: string | null;
 }): Promise<void> {
-  try {
-    const visitorId = getOrCreateVisitorId();
-    const device = detectDevice();
-    const normalizedPath = normalizePath(data.path);
-
-    await addDoc(collection(db, VISITS_COLLECTION), {
-      visitorId,
-      userId: data.userId,
-      role: data.role,
-      path: data.path,
-      normalizedPath,
-      device,
-      referrer: data.referrer,
-      timestamp: Date.now(),
-    });
-  } catch {
-    // Silent — analytics must never break the app
-  }
+  // No-op — do not write to Firestore
+  return;
 }
 
 // ─── Fetch + aggregate stats for admin ────────────────────────

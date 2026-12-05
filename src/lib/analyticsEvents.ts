@@ -1,8 +1,5 @@
 // src/lib/analyticsEvents.ts
-
-import { collection, addDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
-import { getAnalyticsContext, AnalyticsVertical } from "./analyticsIdentity";
+import type { AnalyticsVertical } from "./analyticsIdentity";
 
 // ─── GA4 bridge ─────────────────────────────────────────────
 declare global {
@@ -139,61 +136,23 @@ export interface TrackEventInput {
   meta?: Record<string, unknown>;
 }
 
-type EventRole = "guest" | "student" | "landlord" | "service_provider" | "admin";
-
-function roleFromUser(user: any): EventRole {
-  if (!user) return "guest";
-  const r = user.role;
-  if (r === "student" || r === "landlord" || r === "service_provider") return r;
-  return "guest";
-}
-
 // ─── THE MAIN API ───────────────────────────────────────────
+// ⚠️ Firestore writes REMOVED — GA4 is the source of truth.
+// Historic data in `analytics_events` remains readable via getEventStats().
 export function trackEvent(
   input: TrackEventInput,
-  user?: { uid?: string | null; role?: string | null } | null
+  _user?: { uid?: string | null; role?: string | null } | null
 ): void {
   if (typeof window === "undefined") return;
 
   // ── GA4 (non-blocking, safe) ──
   const ga = toGa4Event(input.action, input.targetId, input.meta);
   if (ga) gaEvent(ga.name, ga.params);
-
-  // ── Firestore (existing behavior, unchanged) ──
-  if (!db) return;
-
-  try {
-    const ctx = getAnalyticsContext();
-    const role = roleFromUser(user ?? null);
-    const path = window.location.pathname;
-    const referrer =
-      typeof document !== "undefined" ? document.referrer || null : null;
-
-    const payload = {
-      visitorId: ctx.visitorId,
-      sessionId: ctx.sessionId,
-      userId: user?.uid || null,
-      role,
-      firstSeenAt: ctx.firstSeenAt,
-      vertical: input.vertical || ctx.vertical,
-      source: ctx.source,
-      action: input.action,
-      targetId: input.targetId || null,
-      path,
-      referrer,
-      meta: input.meta || null,
-      timestamp: Date.now(),
-    };
-
-    addDoc(collection(db, "analytics_events"), payload).catch(() => {});
-  } catch {
-    // silent
-  }
 }
 
 // ─── Convenience wrappers ───────────────────────────────────
 export function trackPageView(
-  pathname: string,
+  _pathname: string,
   user?: { uid?: string | null; role?: string | null } | null
 ): void {
   trackEvent({ action: "page_view" }, user);

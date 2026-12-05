@@ -38,6 +38,7 @@ import { sendPushNotification } from "@/lib/sendPushNotification";
 import { createNotification } from "@/services/notificationService";
 import { getUniversityShortLabel } from "@/lib/universityLabels";
 import { trackDetailView, trackEvent } from "@/lib/analyticsEvents"; // ⭐ GA4
+import { hasViewedThisSession } from "@/lib/viewDedup"; // ⭐ Session dedup
 import { useRef } from "react";
 
 const PropertyMap = dynamic(
@@ -118,6 +119,9 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
 
   useEffect(() => {
     if (property && !isFetching) {
+      // ⭐ Session-scoped dedup — count once per visitor per session
+      if (hasViewedThisSession("property", property.id)) return;
+
       const incrementViews = async () => {
         try {
           await updateProperty(property.id, {
