@@ -24,15 +24,12 @@ export function HousingCampusClient({
   const router = useRouter();
 
   const [properties, setProperties] = useState<Property[]>(initialProperties);
-  // ⭐ Only show skeleton if server gave us nothing
   const [isFetching, setIsFetching] = useState(initialProperties.length === 0);
 
   const uniName = getUniversityFullName(university) || university.toUpperCase();
 
-  // ⭐ Skip client fetch if server gave us data
+  // ⭐ Always fetch full list on mount — replaces 20-item server snapshot with complete data
   useEffect(() => {
-    if (initialProperties.length > 0) return;
-
     let active = true;
     const load = async () => {
       try {
@@ -57,7 +54,6 @@ export function HousingCampusClient({
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [university]);
 
   return (

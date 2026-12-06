@@ -37,7 +37,6 @@ interface ServicesClientProps {
 
 export function ServicesClient({ initialServices }: ServicesClientProps) {
   const [services, setServices] = useState<Service[]>(initialServices);
-  // ⭐ Only show skeleton if server gave us nothing
   const [isFetching, setIsFetching] = useState(initialServices.length === 0);
   const [keyword, setKeyword] = useState("");
   const [universityId, setUniversityId] = useState<string | null>(null);
@@ -70,10 +69,8 @@ export function ServicesClient({ initialServices }: ServicesClientProps) {
     setFilters(next);
   }, []);
 
-  // ⭐ Skip client fetch if server gave us data
+  // ⭐ Always fetch full list on mount — replaces 20-item server snapshot with complete data
   useEffect(() => {
-    if (initialServices.length > 0) return;
-
     let active = true;
     const load = async () => {
       try {
@@ -87,7 +84,6 @@ export function ServicesClient({ initialServices }: ServicesClientProps) {
     };
     load();
     return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {

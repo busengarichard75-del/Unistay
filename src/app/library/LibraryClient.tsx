@@ -39,7 +39,6 @@ interface LibraryClientProps {
 export function LibraryClient({ initialEntries }: LibraryClientProps) {
   const { user } = useAuth();
   const [entries, setEntries] = useState<LibraryEntry[]>(initialEntries);
-  // ⭐ Only show skeleton if server gave us nothing
   const [isFetching, setIsFetching] = useState(initialEntries.length === 0);
   const [keyword, setKeyword] = useState("");
   const [universityId, setUniversityId] = useState<string | null>(null);
@@ -61,10 +60,8 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
     if (p.get("saved") === "1") setShowSavedOnly(true);
   }, []);
 
-  // ⭐ Skip client fetch if server gave us data
+  // ⭐ Always fetch full list on mount — replaces 20-item server snapshot with complete data
   useEffect(() => {
-    if (initialEntries.length > 0) return;
-
     let active = true;
     const load = async () => {
       try {
@@ -78,7 +75,6 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
     };
     load();
     return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
@@ -318,7 +314,7 @@ export function LibraryClient({ initialEntries }: LibraryClientProps) {
           )}
         </div>
 
-        {/* ⭐ LIBRARY FUNNEL — WhatsApp alerts + links to housing/services/marketplace */}
+        {/* ⭐ LIBRARY FUNNEL */}
         <LibraryFunnel universityId={universityId} />
       </div>
 

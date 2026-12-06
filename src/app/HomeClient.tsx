@@ -47,7 +47,7 @@ interface HomeClientProps {
 export function HomeClient({ initialProperties }: HomeClientProps) {
   const { user } = useAuth();
 
-  // ⭐ Initialize with server-provided data
+  // ⭐ Initialize with server-provided data (renders instantly for SEO)
   const [properties, setProperties] = useState<Property[]>(initialProperties);
   // ⭐ Only show skeleton if server gave us nothing
   const [isFetching, setIsFetching] = useState(initialProperties.length === 0);
@@ -82,15 +82,8 @@ export function HomeClient({ initialProperties }: HomeClientProps) {
     };
   }, []);
 
-  // ⭐ SMART FETCH:
-  // - Skip on first mount if server already gave us data
-  // - Always fetch on manual retry
-  // - Fetch on first mount if server gave us nothing (fallback)
+  // ⭐ Always fetch full list on mount — replaces 20-item server snapshot with complete data
   useEffect(() => {
-    const shouldSkip =
-      initialProperties.length > 0 && retryKey === 0;
-    if (shouldSkip) return;
-
     let active = true;
     const fetchProperties = async () => {
       setIsFetching(true);
@@ -110,7 +103,6 @@ export function HomeClient({ initialProperties }: HomeClientProps) {
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [retryKey]);
 
   const filteredProperties = useMemo(() => {

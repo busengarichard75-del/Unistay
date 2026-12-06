@@ -42,7 +42,6 @@ interface MarketplaceClientProps {
 
 export function MarketplaceClient({ initialProducts }: MarketplaceClientProps) {
   const [products, setProducts] = useState<Product[]>(initialProducts);
-  // ⭐ Only show skeleton if server gave us nothing
   const [isFetching, setIsFetching] = useState(initialProducts.length === 0);
   const [keyword, setKeyword] = useState("");
   const [universityId, setUniversityId] = useState<string | null>(null);
@@ -78,10 +77,8 @@ export function MarketplaceClient({ initialProducts }: MarketplaceClientProps) {
     setFilters(next);
   }, []);
 
-  // ⭐ Skip client fetch if server gave us data
+  // ⭐ Always fetch full list on mount — replaces 20-item server snapshot with complete data
   useEffect(() => {
-    if (initialProducts.length > 0) return;
-
     let active = true;
     const load = async () => {
       try {
@@ -95,7 +92,6 @@ export function MarketplaceClient({ initialProducts }: MarketplaceClientProps) {
     };
     load();
     return () => { active = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // ── URL sync ──
