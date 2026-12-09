@@ -39,7 +39,7 @@ import {
   DirectMessageModal, SendEmailModal, SiteModeModal, ViewUserProfileModal,
   BulkVerifyModal, UserProfileData,
 } from "@/components/admin/AdminModals";
-import { getVisitStats, VisitStats } from "@/services/analyticsService";
+import type { GA4StatsResult } from "@/services/ga4AnalyticsService";
 import { DashboardTab } from "@/components/admin/tabs/DashboardTab";
 import { PaymentsTab } from "@/components/admin/tabs/PaymentsTab";
 import { PropertiesTab } from "@/components/admin/tabs/PropertiesTab";
@@ -53,7 +53,7 @@ import { ToolsTab } from "@/components/admin/tabs/ToolsTab";
 import { LibraryTab } from "@/components/admin/tabs/LibraryTab";
 import { UpgradesTab } from "@/components/admin/tabs/UpgradesTab";
 import { ArticlesTab } from "@/components/admin/tabs/ArticlesTab";
-import { AskPezaTab } from "@/components/admin/tabs/AskPezaTab"; 
+import { AskPezaTab } from "@/components/admin/tabs/AskPezaTab";
 import type { DirectoryUser, UnansweredQuestion, AdminStats } from "@/components/admin/types";
 import { verifyAdminPassword, hasRealPassword } from "@/services/adminGateService";
 import { ChangeAdminPasswordModal } from "@/components/admin/ChangeAdminPasswordModal";
@@ -217,7 +217,7 @@ export default function AdminPage() {
   const [auditEntries, setAuditEntries] = useState<AuditEntry[]>([]);
   const [isFetchingAudit, setIsFetchingAudit] = useState(false);
 
-  const [analytics, setAnalytics] = useState<VisitStats | null>(null);
+  const [analytics, setAnalytics] = useState<GA4StatsResult | null>(null);
   const [isFetchingAnalytics, setIsFetchingAnalytics] = useState(false);
   const [analyticsRange, setAnalyticsRange] = useState<"24h" | "7d" | "30d" | "all">("7d");
 
@@ -275,13 +275,11 @@ export default function AdminPage() {
     setIsFetching(true); setIsFetchingProperties(true); setIsFetchingUsers(true); setLoadingSettings(true);
     try {
       const bookingsData = await getAllApprovedBookings();
-      // ⭐ SORT: Newest first
       const sortedBookings = [...bookingsData].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
       setBookings(sortedBookings); setFilteredBookings(sortedBookings);
 
       const allPropsSnap = await getDocs(collection(db, "properties"));
       const allProps = allPropsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Property));
-      // ⭐ SORT: Newest first
       setAllProperties([...allProps].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const [servicesSnap, productsSnap] = await Promise.all([
@@ -289,13 +287,11 @@ export default function AdminPage() {
       ]);
       const services = servicesSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Service));
       const products = productsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Product));
-      // ⭐ SORT: Newest first
       setAllServices([...services].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
       setAllProducts([...products].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const pendingSnap = await getDocs(query(collection(db, "properties"), where("verificationStatus", "==", "pending")));
       const pendingProps = pendingSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Property));
-      // ⭐ SORT: Newest first
       setPendingProperties([...pendingProps].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const usersRef = collection(db, "users");
@@ -305,12 +301,10 @@ export default function AdminPage() {
         getDocs(usersRef),
       ]);
       const users = allUsersSnap.docs.map((d) => ({ uid: d.id, ...d.data() } as DirectoryUser));
-      // ⭐ SORT: Newest first
       setDirectoryUsers([...users].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const allBookingsSnap = await getDocs(collection(db, "bookings"));
       const allBookingsList = allBookingsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Booking));
-      // ⭐ SORT: Newest first
       setAllBookings([...allBookingsList].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
 
       const completedBookings = allBookingsList.filter((b) => b.status === "confirmed").length;
@@ -357,19 +351,38 @@ export default function AdminPage() {
     setIsFetchingAudit(true);
     try { setAuditEntries(await getRecentAuditEntries(200)); } finally { setIsFetchingAudit(false); }
   };
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = async (bypassCache = false) => {
     setIsFetchingAnalytics(true);
-    const sinceMs = analyticsRange === "24h" ? Date.now() - 86400000
-      : analyticsRange === "7d" ? Date.now() - 7 * 86400000
-      : analyticsRange === "30d" ? Date.now() - 30 * 86400000 : 0;
-    try { setAnalytics(await getVisitStats(sinceMs)); } finally { setIsFetchingAnalytics(false); }
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const url = `/api/analytics/stats?range=${analyticsRange}${
+        bypassCache ? "&bypassCache=1" : ""
+      }`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to load analytics");
+      }
+      const data = (await res.json()) as GA4StatsResult;
+      setAnalytics(data);
+    } catch (err) {
+      console.error("[Admin] fetchAnalytics failed:", err);
+      setAnalytics(null);
+      toast.error(
+        err instanceof Error ? err.message : "Failed to load analytics"
+      );
+    } finally {
+      setIsFetchingAnalytics(false);
+    }
   };
   const fetchReports = async () => {
     setIsFetchingReports(true);
-    try { 
-      const r = await getAllReports(); 
-      // ⭐ SORT: Newest first
-      setReports([...r].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))); 
+    try {
+      const r = await getAllReports();
+      setReports([...r].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)));
     } finally { setIsFetchingReports(false); }
   };
   const fetchLive = async () => {
@@ -406,6 +419,7 @@ export default function AdminPage() {
       fetchAudit(); fetchAnalytics(); fetchReports(); fetchLive();
       hasMasterPin().then(setMasterPinSet).catch(() => setMasterPinSet(false));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isLoading, router, isPinVerified, analyticsRange]);
 
   useEffect(() => {
@@ -1206,20 +1220,24 @@ export default function AdminPage() {
     if (activeBigTab === "stats") {
       if (currentMiniTab === "overview") return renderStatsOverview();
       if (currentMiniTab === "traffic") return (
-        <AnalyticsTab analytics={analytics} isFetchingAnalytics={isFetchingAnalytics}
-          analyticsRange={analyticsRange} onAnalyticsRangeChange={setAnalyticsRange}
+        <AnalyticsTab
+          analytics={analytics}
+          isFetchingAnalytics={isFetchingAnalytics}
+          analyticsRange={analyticsRange}
+          onAnalyticsRangeChange={setAnalyticsRange}
+          onRefresh={() => fetchAnalytics(true)}
         />
       );
       if (currentMiniTab === "revenue") return renderRevenue();
     }
     if (activeBigTab === "people") {
       if (currentMiniTab === "users") return (
-        <UsersTab 
-          filteredUsers={filteredUsers} 
+        <UsersTab
+          filteredUsers={filteredUsers}
           isFetchingUsers={isFetchingUsers}
-          userSearchTerm={userSearchTerm} 
+          userSearchTerm={userSearchTerm}
           onUserSearchTermChange={setUserSearchTerm}
-          userRoleFilter={userRoleFilter} 
+          userRoleFilter={userRoleFilter}
           onUserRoleFilterChange={setUserRoleFilter}
           userUniversityFilter={userUniversityFilter}
           onUserUniversityFilterChange={setUserUniversityFilter}
