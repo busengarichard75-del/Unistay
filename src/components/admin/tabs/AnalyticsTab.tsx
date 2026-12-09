@@ -11,12 +11,15 @@ import {
   Smartphone,
   Tablet,
   Monitor,
-  ArrowRight,
   CalendarDays,
   AlertCircle,
   RefreshCw,
+  Radio,
 } from "lucide-react";
-import type { GA4StatsResult } from "@/services/ga4AnalyticsService";
+import type {
+  GA4StatsResult,
+  RealtimeData,
+} from "@/services/ga4AnalyticsService";
 
 interface AnalyticsTabProps {
   analytics: GA4StatsResult | null;
@@ -24,6 +27,9 @@ interface AnalyticsTabProps {
   analyticsRange: "24h" | "7d" | "30d" | "all";
   onAnalyticsRangeChange: (r: "24h" | "7d" | "30d" | "all") => void;
   onRefresh?: () => void;
+  realtime?: RealtimeData | null;
+  isFetchingRealtime?: boolean;
+  onRefreshRealtime?: () => void;
 }
 
 const RANGE_LABELS: Record<"24h" | "7d" | "30d" | "all", string> = {
@@ -62,9 +68,7 @@ function DeltaBadge({
   current: number;
   previous: number | null | undefined;
 }) {
-  if (previous === null || previous === undefined) {
-    return null;
-  }
+  if (previous === null || previous === undefined) return null;
   const { delta, direction } = pctChange(current, previous);
   if (direction === "flat") {
     return (
@@ -74,10 +78,7 @@ function DeltaBadge({
     );
   }
   const Icon = direction === "up" ? TrendingUp : TrendingDown;
-  const color =
-    direction === "up"
-      ? "text-emerald-400"
-      : "text-red-400";
+  const color = direction === "up" ? "text-emerald-400" : "text-red-400";
   return (
     <span className={`inline-flex items-center gap-0.5 text-[10px] font-semibold ${color}`}>
       <Icon size={11} />
@@ -115,12 +116,153 @@ function BigCard({
   );
 }
 
+function LiveSection({
+  realtime,
+  isFetchingRealtime,
+  onRefreshRealtime,
+}: {
+  realtime: RealtimeData | null;
+  isFetchingRealtime: boolean;
+  onRefreshRealtime?: () => void;
+}) {
+  const active = realtime?.activeUsers ?? 0;
+  const isActive = active > 0;
+
+  return (
+    <div
+      className={`rounded-xl border p-5 transition-colors ${
+        isActive
+          ? "border-emerald-700 bg-emerald-950/30"
+          : "border-gray-800 bg-gray-900/50"
+      }`}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-2">
+          <span className="relative flex h-2 w-2">
+            {isActive && (
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+            )}
+            <span
+              className={`relative inline-flex rounded-full h-2 w-2 ${
+                isActive ? "bg-emerald-500" : "bg-gray-500"
+              }`}
+            />
+          </span>
+          <h3 className="text-sm font-bold text-white">Live right now</h3>
+          <span className="text-[10px] text-gray-500">Last 30 min · updates every 60s</span>
+        </div>
+        {onRefreshRealtime && (
+          <button
+            onClick={onRefreshRealtime}
+            disabled={isFetchingRealtime}
+            className="rounded-lg bg-gray-800 p-1.5 text-gray-400 hover:bg-gray-700 hover:text-white disabled:opacity-50"
+            title="Refresh live data"
+          >
+            <RefreshCw size={12} className={isFetchingRealtime ? "animate-spin" : ""} />
+          </button>
+        )}
+      </div>
+
+      {isFetchingRealtime && !realtime ? (
+        <div className="animate-pulse h-20 bg-gray-900/50 rounded-lg" />
+      ) : (
+        <>
+          {/* Big number: active users */}
+          <div className="flex items-center gap-3 mb-4">
+            <div
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full ${
+                isActive
+                  ? "bg-emerald-500/20 text-emerald-400"
+                  : "bg-gray-800 text-gray-500"
+              }`}
+            >
+              <Radio size={26} className={isActive ? "animate-pulse" : ""} />
+            </div>
+            <div className="min-w-0">
+              <p
+                className={`text-4xl font-extrabold ${
+                  isActive ? "text-emerald-400" : "text-gray-400"
+                }`}
+              >
+                {active}
+              </p>
+              <p className="text-xs text-gray-400 mt-0.5">
+                {active === 0
+                  ? "Nobody on the site right now"
+                  : active === 1
+                  ? "1 person on the site right now"
+                  : `${active} people on the site right now`}
+              </p>
+            </div>
+          </div>
+
+          {/* Pages + events grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Which pages right now */}
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+                Viewing these pages
+              </p>
+              {(!realtime?.topPagesNow || realtime.topPagesNow.length === 0) ? (
+                <p className="text-xs text-gray-600">No active pages.</p>
+              ) : (
+                realtime.topPagesNow.map((p, i) => (
+                  <div
+                    key={i}
+                    className="flex items-center justify-between py-1 text-xs"
+                  >
+                    <span className="text-gray-300 font-mono truncate">
+                      {p.path}
+                    </span>
+                    <span className="text-emerald-400 font-semibold ml-2 shrink-0">
+                      {p.users}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Events happening right now */}
+            <div>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mb-2">
+                Actions in last 30 min
+              </p>
+              {(!realtime?.eventsNow ||
+                realtime.eventsNow.every((e) => e.count === 0)) ? (
+                <p className="text-xs text-gray-600">No recent actions.</p>
+              ) : (
+                realtime.eventsNow
+                  .filter((e) => e.count > 0)
+                  .map((e) => (
+                    <div
+                      key={e.name}
+                      className="flex items-center justify-between py-1 text-xs"
+                    >
+                      <span className="text-gray-300 truncate">{e.label}</span>
+                      <span className="text-blue-400 font-semibold ml-2 shrink-0">
+                        {e.count}
+                      </span>
+                    </div>
+                  ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function AnalyticsTab({
   analytics,
   isFetchingAnalytics,
   analyticsRange,
   onAnalyticsRangeChange,
   onRefresh,
+  realtime,
+  isFetchingRealtime = false,
+  onRefreshRealtime,
 }: AnalyticsTabProps) {
   return (
     <div className="space-y-6">
@@ -164,7 +306,16 @@ export function AnalyticsTab({
         </div>
       </div>
 
-      {/* Loading */}
+      {/* ═══════════════════════════════════════════════════
+          LIVE SECTION — always shown, above historical data
+         ═══════════════════════════════════════════════════ */}
+      <LiveSection
+        realtime={realtime ?? null}
+        isFetchingRealtime={isFetchingRealtime}
+        onRefreshRealtime={onRefreshRealtime}
+      />
+
+      {/* Historical data — loading state */}
       {isFetchingAnalytics && !analytics ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
@@ -184,9 +335,7 @@ export function AnalyticsTab({
         </div>
       ) : (
         <>
-          {/* ═══════════════════════════════════════════════════
-              SECTION 1 — THE BIG PICTURE
-             ═══════════════════════════════════════════════════ */}
+          {/* ═══ SECTION 1 — THE BIG PICTURE ═══ */}
           <div>
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">
               The big picture
@@ -251,9 +400,7 @@ export function AnalyticsTab({
             </div>
           </div>
 
-          {/* ═══════════════════════════════════════════════════
-              SECTION 2 — WHERE PEOPLE COME FROM
-             ═══════════════════════════════════════════════════ */}
+          {/* ═══ SECTION 2 — WHERE PEOPLE COME FROM ═══ */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
               <h3 className="text-sm font-semibold text-white mb-1">
@@ -332,9 +479,7 @@ export function AnalyticsTab({
             </div>
           </div>
 
-          {/* ═══════════════════════════════════════════════════
-              SECTION 3 — WHAT PEOPLE ARE DOING (your 5 events)
-             ═══════════════════════════════════════════════════ */}
+          {/* ═══ SECTION 3 — WHAT PEOPLE ARE DOING ═══ */}
           <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
             <h3 className="text-sm font-semibold text-white mb-1">
               What people are doing
@@ -359,9 +504,7 @@ export function AnalyticsTab({
             </div>
           </div>
 
-          {/* ═══════════════════════════════════════════════════
-              SECTION 4 — DAILY GROWTH (line list)
-             ═══════════════════════════════════════════════════ */}
+          {/* ═══ SECTION 4 — DAILY GROWTH ═══ */}
           <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
@@ -411,9 +554,7 @@ export function AnalyticsTab({
             )}
           </div>
 
-          {/* ═══════════════════════════════════════════════════
-              SECTION 5 — TOP PAGES
-             ═══════════════════════════════════════════════════ */}
+          {/* ═══ SECTION 5 — TOP PAGES ═══ */}
           <div className="rounded-xl border border-gray-800 bg-gray-900/50 p-5">
             <h3 className="text-sm font-semibold text-white mb-1">
               Most popular pages
@@ -442,14 +583,14 @@ export function AnalyticsTab({
             )}
           </div>
 
-          {/* Footer — data freshness + tip */}
+          {/* Footer */}
           <div className="flex items-start gap-2 rounded-lg border border-blue-900/50 bg-blue-950/20 p-3">
             <AlertCircle size={14} className="text-blue-400 mt-0.5 shrink-0" />
             <div className="text-[11px] text-blue-200/80 leading-relaxed">
               <p>
-                <strong>Data freshness:</strong> GA4 standard reports can be up
-                to <strong>24–48 hours behind</strong>. Realtime data (last 30 min)
-                is available in the{" "}
+                <strong>Data freshness:</strong> Live section updates every 60s
+                (last 30 min). Historical section can be up to{" "}
+                <strong>24–48 hours behind</strong>. Open{" "}
                 <a
                   href="https://analytics.google.com"
                   target="_blank"
@@ -457,7 +598,8 @@ export function AnalyticsTab({
                   className="underline font-semibold"
                 >
                   GA4 dashboard
-                </a>.
+                </a>{" "}
+                for full realtime reports.
               </p>
               <p className="mt-1">
                 <strong>Growth tip:</strong> If any of your 5 actions above shows 0,

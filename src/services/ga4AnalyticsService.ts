@@ -10,10 +10,10 @@ export interface PeriodStats {
   newUsers: number;
   sessions: number;
   engagedSessions: number;
-  engagementRate: number;      // 0–1
-  avgSessionDuration: number;  // seconds
+  engagementRate: number;
+  avgSessionDuration: number;
   pageViews: number;
-  bounceRate: number;          // 0–1
+  bounceRate: number;
 }
 
 export interface SourceRow {
@@ -30,7 +30,7 @@ export interface DeviceRow {
 }
 
 export interface DayRow {
-  date: string;   // YYYY-MM-DD
+  date: string;
   users: number;
   sessions: number;
 }
@@ -58,19 +58,48 @@ export interface GA4StatsResult {
   topPages: PageRow[];
 }
 
-// ─── In-memory cache (5 min) ────────────────────────────────
-const cache = new Map<string, { data: GA4StatsResult; expiresAt: number }>();
-const CACHE_TTL_MS = 5 * 60 * 1000;
+// ─── Realtime types ─────────────────────────────────────────
+export interface RealtimePageRow {
+  path: string;
+  users: number;
+}
+
+export interface RealtimeDeviceRow {
+  device: "mobile" | "tablet" | "desktop";
+  users: number;
+}
+
+export interface RealtimeEventRow {
+  name: string;
+  label: string;
+  count: number;
+}
+
+export interface RealtimeData {
+  activeUsers: number;
+  topPagesNow: RealtimePageRow[];
+  byDeviceNow: RealtimeDeviceRow[];
+  eventsNow: RealtimeEventRow[];
+  generatedAt: number;
+}
+
+// ─── In-memory cache ────────────────────────────────────────
+const statsCache = new Map<string, { data: GA4StatsResult; expiresAt: number }>();
+const STATS_CACHE_TTL_MS = 5 * 60 * 1000;
 
 function cacheGet(key: string): GA4StatsResult | null {
-  const entry = cache.get(key);
+  const entry = statsCache.get(key);
   if (entry && entry.expiresAt > Date.now()) return entry.data;
   return null;
 }
 
 function cacheSet(key: string, data: GA4StatsResult) {
-  cache.set(key, { data, expiresAt: Date.now() + CACHE_TTL_MS });
+  statsCache.set(key, { data, expiresAt: Date.now() + STATS_CACHE_TTL_MS });
 }
+
+// Realtime cache — much shorter TTL (30s)
+let realtimeCache: { data: RealtimeData; expiresAt: number } | null = null;
+const REALTIME_CACHE_TTL_MS = 30 * 1000;
 
 // ─── Date ranges ────────────────────────────────────────────
 function getDateRanges(range: AnalyticsRange): {
@@ -101,7 +130,7 @@ function getDateRanges(range: AnalyticsRange): {
   }
 }
 
-// ─── Plain English labels ───────────────────────────────────
+// ─── Labels ─────────────────────────────────────────────────
 const SOURCE_LABELS: Record<string, string> = {
   "Organic Search": "Google search",
   "Paid Search": "Paid ads",
@@ -122,6 +151,11 @@ const EVENT_LABELS: Record<string, string> = {
   whatsapp_click: "WhatsApp contacts",
   booking_request: "Booking requests",
   library_unlock: "Materials unlocked",
+  page_view: "Page views",
+  session_start: "Session starts",
+  first_visit: "First visits",
+  user_engagement: "Engaged users",
+  scroll: "Page scrolls",
 };
 
 const EVENT_ORDER = [
@@ -132,7 +166,7 @@ const EVENT_ORDER = [
   "library_unlock",
 ];
 
-// ─── Response parsers ──────────────────────────────────────
+// ─── Parsers ────────────────────────────────────────────────
 function metricNum(row: any, index: number): number {
   const v = row?.metricValues?.[index]?.value;
   const n = Number(v);
@@ -194,7 +228,7 @@ function parseDevices(resp: any): DeviceRow[] {
 
 function parseByDay(resp: any): DayRow[] {
   return (resp?.rows || []).map((r: any) => {
-    const raw = dimStr(r, 0); // "YYYYMMDD"
+    const raw = dimStr(r, 0);
     const date =
       raw.length === 8
         ? `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6, 8)}`
@@ -232,7 +266,7 @@ function parseTopPages(resp: any): PageRow[] {
     .slice(0, 10);
 }
 
-// ─── Main entry point ──────────────────────────────────────
+// ─── Main stats entry point ─────────────────────────────────
 export async function getGA4Stats(
   range: AnalyticsRange,
   bypassCache = false
@@ -347,4 +381,89 @@ function emptyStats(): PeriodStats {
     pageViews: 0,
     bounceRate: 0,
   };
+}
+
+// ─── Realtime entry point ───────────────────────────────────
+export async function getGA4Realtime(bypassCache = false): Promise<RealtimeData> {
+  if (!bypassCache && realtimeCache && realtimeCache.expiresAt > Date.now()) {
+    return realtimeCache.data;
+  }
+
+  const client = getGA4Client();
+  const property = `properties/${GA4_PROPERTY_ID}`;
+
+  const safe = async (body: any): Promise<any> => {
+    try {
+      const [resp] = await client.runRealtimeReport({ property, ...body });
+      return resp;
+    } catch (err) {
+      console.error("[GA4 Realtime] failed:", (err as Error).message);
+      return null;
+    }
+  };
+
+  const [totalResp, pagesResp, devicesResp, eventsResp] = await Promise.all([
+    safe({ metrics: [{ name: "activeUsers" }] }),
+    safe({
+      dimensions: [{ name: "unifiedPagePathScreen" }],
+      metrics: [{ name: "activeUsers" }],
+      orderBys: [{ metric: { metricName: "activeUsers" }, desc: true }],
+      limit: 5,
+    }),
+    safe({
+      dimensions: [{ name: "deviceCategory" }],
+      metrics: [{ name: "activeUsers" }],
+    }),
+    safe({
+      dimensions: [{ name: "eventName" }],
+      metrics: [{ name: "eventCount" }],
+      limit: 20,
+    }),
+  ]);
+
+  const activeUsers = totalResp?.rows?.[0]?.metricValues?.[0]?.value
+    ? Number(totalResp.rows[0].metricValues[0].value) || 0
+    : 0;
+
+  const topPagesNow: RealtimePageRow[] = (pagesResp?.rows || [])
+    .map((r: any) => ({
+      path: r.dimensionValues?.[0]?.value || "/",
+      users: Number(r.metricValues?.[0]?.value) || 0,
+    }))
+    .filter((p: RealtimePageRow) => p.users > 0);
+
+  const byDeviceNow: RealtimeDeviceRow[] = (devicesResp?.rows || [])
+    .map((r: any) => ({
+      device: (r.dimensionValues?.[0]?.value || "unknown").toLowerCase() as
+        | "mobile"
+        | "tablet"
+        | "desktop",
+      users: Number(r.metricValues?.[0]?.value) || 0,
+    }))
+    .sort((a: RealtimeDeviceRow, b: RealtimeDeviceRow) => b.users - a.users);
+
+  // Filter events to just our 5 key events
+  const eventMap = new Map<string, number>();
+  (eventsResp?.rows || []).forEach((r: any) => {
+    const name = r.dimensionValues?.[0]?.value;
+    const count = Number(r.metricValues?.[0]?.value) || 0;
+    if (name && count > 0) eventMap.set(name, count);
+  });
+
+  const eventsNow: RealtimeEventRow[] = EVENT_ORDER.map((name) => ({
+    name,
+    label: EVENT_LABELS[name] || name,
+    count: eventMap.get(name) || 0,
+  }));
+
+  const data: RealtimeData = {
+    activeUsers,
+    topPagesNow,
+    byDeviceNow,
+    eventsNow,
+    generatedAt: Date.now(),
+  };
+
+  realtimeCache = { data, expiresAt: Date.now() + REALTIME_CACHE_TTL_MS };
+  return data;
 }

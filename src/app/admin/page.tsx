@@ -39,7 +39,7 @@ import {
   DirectMessageModal, SendEmailModal, SiteModeModal, ViewUserProfileModal,
   BulkVerifyModal, UserProfileData,
 } from "@/components/admin/AdminModals";
-import type { GA4StatsResult } from "@/services/ga4AnalyticsService";
+import type { GA4StatsResult, RealtimeData } from "@/services/ga4AnalyticsService";
 import { DashboardTab } from "@/components/admin/tabs/DashboardTab";
 import { PaymentsTab } from "@/components/admin/tabs/PaymentsTab";
 import { PropertiesTab } from "@/components/admin/tabs/PropertiesTab";
@@ -220,6 +220,8 @@ export default function AdminPage() {
   const [analytics, setAnalytics] = useState<GA4StatsResult | null>(null);
   const [isFetchingAnalytics, setIsFetchingAnalytics] = useState(false);
   const [analyticsRange, setAnalyticsRange] = useState<"24h" | "7d" | "30d" | "all">("7d");
+  const [realtime, setRealtime] = useState<RealtimeData | null>(null);
+  const [isFetchingRealtime, setIsFetchingRealtime] = useState(false);
 
   const [liveStats, setLiveStats] = useState<LiveStats | null>(null);
   const [isFetchingLiveStats, setIsFetchingLiveStats] = useState(false);
@@ -378,6 +380,27 @@ export default function AdminPage() {
       setIsFetchingAnalytics(false);
     }
   };
+  const fetchRealtime = async (bypassCache = false) => {
+    setIsFetchingRealtime(true);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error("Not authenticated");
+      const url = `/api/analytics/realtime${bypassCache ? "?bypassCache=1" : ""}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to load realtime");
+      }
+      const data = (await res.json()) as RealtimeData;
+      setRealtime(data);
+    } catch (err) {
+      console.error("[Admin] fetchRealtime failed:", err);
+    } finally {
+      setIsFetchingRealtime(false);
+    }
+  };
   const fetchReports = async () => {
     setIsFetchingReports(true);
     try {
@@ -421,6 +444,26 @@ export default function AdminPage() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isLoading, router, isPinVerified, analyticsRange]);
+
+  // ⭐ Realtime auto-poll — refreshes every 60s when Traffic tab is active
+  useEffect(() => {
+    if (!isPinVerified) return;
+    if (activeBigTab !== "stats") return;
+    if (currentMiniTab !== "traffic") return;
+
+    // Fetch immediately when tab becomes active
+    fetchRealtime();
+
+    // Then poll every 60s (only when tab is visible)
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") {
+        fetchRealtime();
+      }
+    }, 60000);
+
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPinVerified, activeBigTab, currentMiniTab]);
 
   useEffect(() => {
     if (!searchTerm.trim()) { setFilteredBookings(bookings); return; }
@@ -1226,6 +1269,9 @@ export default function AdminPage() {
           analyticsRange={analyticsRange}
           onAnalyticsRangeChange={setAnalyticsRange}
           onRefresh={() => fetchAnalytics(true)}
+          realtime={realtime}
+          isFetchingRealtime={isFetchingRealtime}
+          onRefreshRealtime={() => fetchRealtime(true)}
         />
       );
       if (currentMiniTab === "revenue") return renderRevenue();
@@ -1278,7 +1324,7 @@ export default function AdminPage() {
                   READ-ONLY
                 </span>
               )}
-              <button onClick={() => { fetchAllData(); fetchAudit(); fetchAnalytics(); fetchReports(); fetchLive(); hasMasterPin().then(setMasterPinSet); }}
+              <button onClick={() => { fetchAllData(); fetchAudit(); fetchAnalytics(); fetchRealtime(); fetchReports(); fetchLive(); hasMasterPin().then(setMasterPinSet); }}
                 className="rounded-lg bg-gray-800 p-2 text-gray-300 hover:bg-gray-700" title="Refresh">
                 <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
               </button>
