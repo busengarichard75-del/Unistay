@@ -28,13 +28,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${baseUrl}/services`,         priority: 0.9, changeFrequency: "daily" },
     { url: `${baseUrl}/marketplace`,      priority: 0.9, changeFrequency: "daily" },
     { url: `${baseUrl}/library`,          priority: 0.9, changeFrequency: "daily" },
+    { url: `${baseUrl}/cost-of-living`,   priority: 0.9, changeFrequency: "weekly" }, // ⭐ ADDED
     { url: `${baseUrl}/guides`,           priority: 0.9, changeFrequency: "weekly" },
-    { url: `${baseUrl}/articles`,         priority: 0.9, changeFrequency: "weekly" }, // ⭐ Added Articles index
+    { url: `${baseUrl}/articles`,         priority: 0.9, changeFrequency: "weekly" },
     { url: `${baseUrl}/map`,              priority: 0.8, changeFrequency: "weekly" },
     { url: `${baseUrl}/why-peza`,         priority: 0.6, changeFrequency: "monthly" },
     { url: `${baseUrl}/help`,             priority: 0.5, changeFrequency: "monthly" },
     { url: `${baseUrl}/legal`,            priority: 0.3, changeFrequency: "yearly" },
   ].map((p) => ({ ...p, lastModified: now })) as MetadataRoute.Sitemap;
+
+  // ─── Cost of Living pages per campus ⭐ NEW ───
+  const costOfLivingPages: MetadataRoute.Sitemap = universities
+    .filter((u) => u.isAvailable)
+    .map((u) => ({
+      url: `${baseUrl}/cost-of-living/${u.id}`,
+      lastModified: now,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    }));
 
   // ─── Campus Housing Landing Pages ───
   const housingPages: MetadataRoute.Sitemap = universities
@@ -58,20 +69,26 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     db = getFirestoreDb();
   } catch {
-    return [...staticPages, ...housingPages, ...guidePages];
+    // ⭐ Fallback now includes cost-of-living pages
+    return [
+      ...staticPages,
+      ...costOfLivingPages,
+      ...housingPages,
+      ...guidePages,
+    ];
   }
 
-  // ─── Dynamic Articles (If stored in Firestore) ───
+  // ─── Dynamic Articles ───
   let articlePages: MetadataRoute.Sitemap = [];
   try {
     const snap = await withTimeout(db.collection("articles").get());
     if (snap) {
       articlePages = snap.docs
-        .filter((doc) => doc.data().published === true) // Only published articles
+        .filter((doc) => doc.data().published === true)
         .map((doc) => {
           const d = doc.data();
           return {
-            url: `${baseUrl}/articles/${doc.id}`, // Adjust route if you use slugs
+            url: `${baseUrl}/articles/${doc.id}`,
             lastModified: d.updatedAt ? new Date(d.updatedAt) : new Date(),
             changeFrequency: "weekly" as const,
             priority: 0.8,
@@ -200,9 +217,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticPages,
+    ...costOfLivingPages,   // ⭐ ADDED
     ...housingPages,
     ...guidePages,
-    ...articlePages, // ⭐ Added dynamic articles
+    ...articlePages,
     ...propertyPages,
     ...servicePages,
     ...productPages,

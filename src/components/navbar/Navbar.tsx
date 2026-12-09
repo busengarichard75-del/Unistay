@@ -9,7 +9,8 @@ import {
   Plus, ClipboardList, Calendar, CalendarDays, ShieldCheck, LogOut, Settings,
   LayoutDashboard, ChevronDown, ChevronRight, Menu, X, Bell,
   Wrench, ShoppingBag, Store, Map as MapIcon, MapPin, User as UserIcon,
-  BookOpen, Heart, Home as HomeIcon, Rocket, Users, Sparkles, Newspaper
+  BookOpen, Heart, Home as HomeIcon, Rocket, Users, Sparkles, Newspaper,
+  Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
@@ -200,6 +201,7 @@ export function Navbar() {
                   <Link href="/services" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Wrench size={16} /> Services</Link>
                   <Link href="/marketplace" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShoppingBag size={16} /> Marketplace</Link>
                   <Link href="/library" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><BookOpen size={16} /> Library</Link>
+                  <Link href="/cost-of-living" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Wallet size={16} /> Cost of Living</Link>
 
                   {isAdminEmail(user.email) && <Link href="/admin" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShieldCheck size={16} /> Admin</Link>}
 
@@ -279,6 +281,7 @@ export function Navbar() {
                         <Link href="/campus-match" onClick={() => setIsMenuOpen(false)} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"><Users size={16} /> Find a Partner</Link>
                         
                         <Link href="/map" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><MapIcon size={16} /> Peza Map</Link>
+                        <Link href="/cost-of-living" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Wallet size={16} /> Cost of Living</Link>
                         <Link href="/articles" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Newspaper size={16} /> Peza Insights</Link>
                         
                         <Link href="/saved" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Heart size={16} /> Saved Items</Link>
@@ -294,9 +297,10 @@ export function Navbar() {
               </>
             ) : (
               <>
-                <Link href="/services" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><Wrench size={14} className="sm:hidden" /><Wrench size={16} className="hidden sm:block" /><span className="hidden xs:inline sm:inline">Services</span></Link>
-                <Link href="/marketplace" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><ShoppingBag size={14} className="sm:hidden" /><ShoppingBag size={16} className="hidden sm:block" /><span className="hidden xs:inline sm:inline">Marketplace</span></Link>
-                <Link href="/library" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><BookOpen size={14} className="sm:hidden" /><BookOpen size={16} className="hidden sm:block" /><span className="hidden xs:inline sm:inline">Library</span></Link>
+                <Link href="/services" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><Wrench size={16} /><span className="hidden xs:inline sm:inline">Services</span></Link>
+                <Link href="/marketplace" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><ShoppingBag size={16} /><span className="hidden xs:inline sm:inline">Marketplace</span></Link>
+                <Link href="/library" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><BookOpen size={16} /><span className="hidden xs:inline sm:inline">Library</span></Link>
+                <Link href="/cost-of-living" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><Wallet size={16} /><span className="hidden xs:inline sm:inline">Cost of Living</span></Link>
                 <Link href="/login" className="text-xs font-medium text-gray-300 hover:text-white sm:text-sm">Log In</Link>
                 <Link href="/signup" className="shrink-0 whitespace-nowrap rounded-full bg-[var(--nexora-primary)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--nexora-primary-hover)] sm:px-4 sm:py-2 sm:text-sm">Sign Up</Link>
               </>
@@ -305,11 +309,12 @@ export function Navbar() {
         </div>
 
         <div className="border-t border-white/10 bg-black/10">
-          <div className="mx-auto grid max-w-7xl grid-cols-4 gap-2 px-3 py-1.5 sm:px-6">
+          <div className="mx-auto grid max-w-7xl grid-cols-5 gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-6">
             <QuickNavIcon href="/" label="Home" accent="from-blue-500 to-indigo-600" icon={<HomeIcon size={16} />} isActive={isActivePath("/")} />
-            <QuickNavIcon href="/marketplace" label="Marketplace" accent="from-orange-500 to-pink-600" icon={<ShoppingBag size={16} />} isActive={isActivePath("/marketplace")} />
+            <QuickNavIcon href="/marketplace" label="Market" accent="from-orange-500 to-pink-600" icon={<ShoppingBag size={16} />} isActive={isActivePath("/marketplace")} />
             <QuickNavIcon href="/services" label="Services" accent="from-cyan-500 to-teal-600" icon={<Wrench size={16} />} isActive={isActivePath("/services")} />
             <QuickNavIcon href="/library" label="Library" accent="from-indigo-500 to-purple-600" icon={<BookOpen size={16} />} isActive={isActivePath("/library")} />
+            <QuickNavIcon href="/cost-of-living" label="Costs" accent="from-emerald-500 to-teal-600" icon={<Wallet size={16} />} isActive={isActivePath("/cost-of-living")} />
           </div>
         </div>
       </header>
@@ -351,7 +356,6 @@ export function Navbar() {
                   </>
                 )}
 
-                {/* ⭐ Provider — split buttons (mobile) */}
                 {effectiveRole === "service_provider" && (
                   <>
                     <DrawerLink
@@ -371,7 +375,6 @@ export function Navbar() {
                   </>
                 )}
 
-                {/* ⭐ Student — bookings + appointments (mobile) */}
                 {effectiveRole === "student" && (
                   <>
                     <DrawerLink href="/dashboard/student" icon={<Calendar size={16} />} label="My Bookings" />
@@ -387,6 +390,7 @@ export function Navbar() {
 
                 <DrawerLink href="/campus-match" icon={<Users size={16} />} label="Find a Partner" onClick={() => setIsMobileMenuOpen(false)} />
                 <DrawerLink href="/map" icon={<MapIcon size={16} />} label="Peza Map" />
+                <DrawerLink href="/cost-of-living" icon={<Wallet size={16} />} label="Cost of Living" onClick={() => setIsMobileMenuOpen(false)} />
                 <DrawerLink href="/articles" icon={<Newspaper size={16} />} label="Peza Insights" onClick={() => setIsMobileMenuOpen(false)} />
                 <DrawerLink href="/saved" icon={<Heart size={16} />} label="Saved Items" />
 
@@ -420,7 +424,7 @@ function QuickNavIcon({ href, label, icon, accent, isActive }: { href: string; l
   return (
     <Link href={href} aria-label={label} title={label} className="flex flex-col items-center justify-center py-1 group active:scale-95 transition-transform">
       <span className={`flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br ${accent} text-white shadow-sm transition-all ${isActive ? "ring-2 ring-white/80 shadow-md scale-105" : "opacity-80 group-hover:opacity-100 group-hover:scale-105"}`}>{icon}</span>
-      <span className={`mt-1 text-[10px] font-semibold tracking-wide ${isActive ? "text-white" : "text-white/60 group-hover:text-white/90"}`}>{label}</span>
+      <span className={`mt-1 text-[9px] font-semibold tracking-wide ${isActive ? "text-white" : "text-white/60 group-hover:text-white/90"}`}>{label}</span>
     </Link>
   );
 }
