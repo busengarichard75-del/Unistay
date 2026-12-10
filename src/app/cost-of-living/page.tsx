@@ -12,7 +12,13 @@ import {
   median,
   fmtK,
 } from "@/lib/costOfLiving";
-import { GraduationCap, ArrowRight, Wallet, Home, AlertCircle } from "lucide-react";
+import {
+  GraduationCap,
+  ArrowRight,
+  Wallet,
+  Home,
+  AlertCircle,
+} from "lucide-react";
 
 export const revalidate = 3600;
 
@@ -43,9 +49,18 @@ export default async function CostOfLivingPage() {
 
   // Compute totals per campus using live rent where possible
   const campusSummaries = campuses.map((u) => {
-    const baseline = CAMPUS_BASELINES[u.id] ?? { ...DEFAULT_BASELINE, campusId: u.id, campusName: u.name };
+    const baseline =
+      CAMPUS_BASELINES[u.id] ?? {
+        ...DEFAULT_BASELINE,
+        campusId: u.id,
+        campusName: u.name,
+      };
+
     const campusProps = properties.filter(
-      (p) => p.universityId === u.id && !p.adminHidden && p.isActive !== false
+      (p) =>
+        p.universityId === u.id &&
+        !p.adminHidden &&
+        p.isActive !== false
     );
     const prices = campusProps
       .map((p) => Number(p.price))
@@ -55,7 +70,10 @@ export default async function CostOfLivingPage() {
     const rentPrivate = liveMedian ?? baseline.rentFallback.private;
     const rentShared = Math.round(rentPrivate * 0.6);
 
-    const scenarios = computeScenarios(baseline, rentShared, rentPrivate);
+    const scenarios = computeScenarios(baseline, {
+      rentShared,
+      rentPrivate,
+    });
     const standard = scenarios[3]; // Standard · Private
     const budget = scenarios[0]; // Budget · Shared
 
@@ -66,7 +84,7 @@ export default async function CostOfLivingPage() {
       budgetTotal: budget.breakdown.total,
       standardTotal: standard.breakdown.total,
       listingCount: prices.length,
-      isLive: liveMedian !== null,
+      isLive: liveMedian !== null && prices.length >= 3,
     };
   });
 
@@ -121,8 +139,9 @@ export default async function CostOfLivingPage() {
               How much does it cost to live as a student in Zambia?
             </h1>
             <p className="mt-4 text-sm text-gray-300 sm:text-base">
-              Real monthly budgets for UNZA, Mukuba, CBU, and other Zambian campuses — including rent
-              (from live Peza listings), food, transport, data, and utilities.
+              Real monthly budgets for UNZA, Mukuba, CBU, and other Zambian campuses —
+              including rent (from live Peza listings), food, transport, data, and
+              utilities.
             </p>
           </div>
         </div>
@@ -163,12 +182,17 @@ export default async function CostOfLivingPage() {
               </div>
 
               <p className="text-[11px] text-gray-500">
-                Cheapest: <span className="font-semibold text-gray-700">{fmtK(c.budgetTotal)}/mo</span>
+                Cheapest:{" "}
+                <span className="font-semibold text-gray-700">
+                  {fmtK(c.budgetTotal)}/mo
+                </span>
               </p>
 
               <p className="mt-2 text-[10px] text-gray-400">
                 {c.isLive && c.listingCount > 0
-                  ? `Rent based on ${c.listingCount} active Peza listing${c.listingCount === 1 ? "" : "s"}`
+                  ? `Rent based on ${c.listingCount} active Peza listing${
+                      c.listingCount === 1 ? "" : "s"
+                    }`
                   : "Rent estimate — no live listings yet"}
               </p>
             </Link>
@@ -188,10 +212,10 @@ export default async function CostOfLivingPage() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
                 Zambian university students typically spend between{" "}
-                <strong>K1,500 and K2,500 per month</strong> depending on campus, room type, and
-                lifestyle. This includes rent (K400–K800 for private rooms, less for shared), food
-                (K400–K800), transport (K100–K200), data (K100), utilities (K80–K150), and personal
-                spending (K100–K400).
+                <strong>K1,500 and K2,500 per month</strong> depending on campus, room
+                type, and lifestyle. This includes rent (K400–K800 for private rooms,
+                less for shared), food (K400–K800), transport (K100–K200), data (K100),
+                utilities (K80–K150), and personal spending (K100–K400).
               </p>
             </div>
 
@@ -201,9 +225,10 @@ export default async function CostOfLivingPage() {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
                 Sharing a room and cooking your own food keeps monthly costs around{" "}
-                <strong>K1,300–K1,600</strong>. A shared room typically costs 60% of a private room,
-                and cooking saves K300–K500/month versus eating out. Booking through Peza also saves
-                agent fees and prevents scams that cost students extra.
+                <strong>K1,300–K1,600</strong>. A shared room typically costs 60% of a
+                private room, and cooking saves K300–K500/month versus eating out.
+                Booking through Peza also saves agent fees and prevents scams that cost
+                students extra.
               </p>
             </div>
 
@@ -212,9 +237,10 @@ export default async function CostOfLivingPage() {
                 How much is rent near UNZA?
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                Private rooms near UNZA typically cost <strong>K600–K1,200 per month</strong>{" "}
-                depending on distance from campus, amenities, and whether utilities are included.
-                Shared rooms are cheaper, averaging K400–K700.{" "}
+                Private rooms near UNZA typically cost{" "}
+                <strong>K600–K1,200 per month</strong> depending on distance from
+                campus, amenities, and whether utilities are included. Shared rooms are
+                cheaper, averaging K400–K700.{" "}
                 <Link href="/housing/unza" className="text-[var(--nexora-primary)] underline">
                   See live UNZA room prices on Peza
                 </Link>
@@ -227,10 +253,11 @@ export default async function CostOfLivingPage() {
                 Why is Peza's calculator more reliable than other estimates?
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                Rent numbers come <strong>directly from current Peza listings</strong>, not from
-                estimates or outdated blog posts. You see the median price of rooms verified and
-                actively listed on Peza for that campus. Food, transport, and data are documented
-                baselines — clearly labeled as estimates.
+                Rent numbers come <strong>directly from current Peza listings</strong>,
+                not from estimates or outdated blog posts. You see the median price of
+                rooms verified and actively listed on Peza for that campus. Food,
+                transport, and data are documented baselines — clearly labeled as
+                estimates.
               </p>
             </div>
           </div>
@@ -238,9 +265,10 @@ export default async function CostOfLivingPage() {
           <div className="mt-8 flex items-start gap-2 rounded-lg border border-blue-200 bg-blue-50 p-4">
             <AlertCircle size={16} className="text-blue-600 mt-0.5 shrink-0" />
             <p className="text-xs text-blue-900">
-              <strong>How this works:</strong> Rent numbers are calculated from active Peza listings
-              for each campus (updated hourly). Other costs are documented baselines representing
-              typical Zambian student budgets. Actual spending varies by student.
+              <strong>How this works:</strong> Rent numbers are calculated from active
+              Peza listings for each campus (updated hourly). Other costs are documented
+              baselines representing typical Zambian student budgets. Actual spending
+              varies by student.
             </p>
           </div>
         </section>

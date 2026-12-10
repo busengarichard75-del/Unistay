@@ -5,13 +5,17 @@ import Link from "next/link";
 import { Navbar } from "@/components/navbar/Navbar";
 import { Footer } from "@/components/footer/Footer";
 import { getAllProperties } from "@/services/propertyService";
+import { getZambiaFoodPrices } from "@/services/foodPrices";
 import { universities } from "@/data/universities";
 import {
   getBaselineForCampus,
   computeScenarios,
+  computeZescoBill,
   median,
   fmtK,
+  timeAgoShort,
 } from "@/lib/costOfLiving";
+import { IncomeBalancer } from "@/components/cost-of-living/IncomeBalancer";
 import {
   ArrowLeft,
   Wallet,
@@ -23,6 +27,8 @@ import {
   BookOpen,
   Sparkles,
   AlertCircle,
+  RefreshCw,
+  Database,
 } from "lucide-react";
 
 export const revalidate = 3600;
@@ -32,7 +38,9 @@ interface PageProps {
 }
 
 export async function generateStaticParams() {
-  return universities.filter((u) => u.isAvailable).map((u) => ({ campus: u.id }));
+  return universities
+    .filter((u) => u.isAvailable)
+    .map((u) => ({ campus: u.id }));
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -42,7 +50,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const baseline = getBaselineForCampus(campus);
   const title = `Cost of Living at ${baseline.campusName} | Peza ZM`;
-  const description = `Monthly budget for ${baseline.campusName} students — rent, food, transport, data, and utilities. Real estimates for Zambian students.`;
+  const description = `Live monthly budget for ${baseline.campusName} students — rent from current Peza listings, food prices from FAO/ZAMSTATS, ZESCO tariff, and an income balancer that tells you if you can afford it.`;
 
   return {
     title,
@@ -64,16 +72,23 @@ export default async function CampusCostPage({ params }: PageProps) {
 
   const baseline = getBaselineForCampus(campus);
 
-  // Fetch live rent
-  let properties: Awaited<ReturnType<typeof getAllProperties>> = [];
-  try {
-    properties = await getAllProperties();
-  } catch {
-    properties = [];
-  }
+  // Fetch live rent + live food in parallel
+  const [properties, food] = await Promise.all([
+    getAllProperties().catch(() => []),
+    getZambiaFoodPrices().catch(() => ({
+      ok: false,
+      monthlyFoodZMW: null,
+      dataDate: null,
+      sourceLabel: "Baseline estimate",
+      samples: [],
+    })),
+  ]);
 
   const campusProps = properties.filter(
-    (p) => p.universityId === campus && !p.adminHidden && p.isActive !== false
+    (p) =>
+      p.universityId === campus &&
+      !p.adminHidden &&
+      p.isActive !== false
   );
   const prices = campusProps
     .map((p) => Number(p.price))
@@ -82,13 +97,26 @@ export default async function CampusCostPage({ params }: PageProps) {
   const liveMedian = median(prices);
   const rentPrivate = liveMedian ?? baseline.rentFallback.private;
   const rentShared = Math.round(rentPrivate * 0.6);
-  const isLive = liveMedian !== null;
+  const isRentLive = liveMedian !== null && prices.length >= 3;
 
-  const scenarios = computeScenarios(baseline, rentShared, rentPrivate);
+  // Most recent listing update timestamp
+  const latestRentUpdate = campusProps.reduce(
+    (max, p) => Math.max(max, (p as any).updatedAt || (p as any).createdAt || 0),
+    0
+  );
+
+  // ZESCO bill for the baseline kWh
+  const zesco = computeZescoBill(baseline.estKwhPerMonth);
+
+  const scenarios = computeScenarios(baseline, {
+    rentShared,
+    rentPrivate,
+    foodOverride: food.monthlyFoodZMW,
+  });
   const budget = scenarios[0];
   const standard = scenarios[3];
 
-  // JSON-LD FAQPage
+  // FAQ JSON-LD
   const faqJsonLd = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -98,7 +126,7 @@ export default async function CampusCostPage({ params }: PageProps) {
         name: `How much does it cost to live at ${baseline.campusName}?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `Students at ${baseline.campusName} typically spend ${fmtK(budget.breakdown.total)}–${fmtK(standard.breakdown.total)} per month. Budget option (${fmtK(budget.breakdown.total)}) includes shared rent at ${fmtK(rentShared)}, budget food, and minimal personal spending. Standard option (${fmtK(standard.breakdown.total)}) includes a private room at ${fmtK(rentPrivate)}, normal food, and moderate spending.`,
+          text: `Students at ${baseline.campusName} typically spend ${fmtK(budget.breakdown.total)}–${fmtK(standard.breakdown.total)} per month. Rent is calculated from ${prices.length} active Peza listing${prices.length === 1 ? "" : "s"} near the campus. Utilities use the current ZESCO residential tariff (${zesco.tier}, K${zesco.total}/month for ~${baseline.estKwhPerMonth} kWh).`,
         },
       },
       {
@@ -106,15 +134,15 @@ export default async function CampusCostPage({ params }: PageProps) {
         name: `How much is rent near ${baseline.campusName}?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `Private rooms near ${baseline.campusName} cost around ${fmtK(rentPrivate)} per month${isLive ? ` (median of ${prices.length} active Peza listings)` : " (estimated)"}. Shared rooms average ${fmtK(rentShared)} per month.`,
+          text: `Private rooms near ${baseline.campusName} cost around ${fmtK(rentPrivate)} per month${isRentLive ? ` (median of ${prices.length} active Peza listings, updated ${latestRentUpdate ? timeAgoShort(latestRentUpdate) : "recently"})` : " (estimated)"}. Shared rooms average ${fmtK(rentShared)} per month.`,
         },
       },
       {
         "@type": "Question",
-        name: `What is the cheapest way to live at ${baseline.campusName}?`,
+        name: `Can I afford to live at ${baseline.campusName} on a tight budget?`,
         acceptedAnswer: {
           "@type": "Answer",
-          text: `The cheapest viable option at ${baseline.campusName} is ${fmtK(budget.breakdown.total)}/month — a shared room, cooking your own food, minimal transport, and limited social spending.`,
+          text: `The cheapest viable month at ${baseline.campusName} is ${fmtK(budget.breakdown.total)} — shared room, budget food, minimal transport and social spending. Enter your income in the calculator above to see exactly how much you need.`,
         },
       },
     ],
@@ -148,10 +176,34 @@ export default async function CampusCostPage({ params }: PageProps) {
             <p className="mt-3 text-sm text-gray-300">
               Students at {baseline.campusName} typically spend{" "}
               <strong className="text-white">{fmtK(budget.breakdown.total)}</strong> to{" "}
-              <strong className="text-white">{fmtK(standard.breakdown.total)}</strong> per month.
+              <strong className="text-white">{fmtK(standard.breakdown.total)}</strong> per
+              month.
             </p>
+
+            {/* Live data strip */}
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-emerald-200">
+                <Database size={10} />
+                {isRentLive
+                  ? `Rent: ${prices.length} live listing${prices.length === 1 ? "" : "s"}${latestRentUpdate ? ` · updated ${timeAgoShort(latestRentUpdate)}` : ""}`
+                  : "Rent: estimated (not enough listings)"}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/15 px-2.5 py-1 text-blue-200">
+                <RefreshCw size={10} />
+                Food: {food.sourceLabel}
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-amber-200">
+                <Lightbulb size={10} />
+                Utilities: {zesco.tier}
+              </span>
+            </div>
           </div>
         </div>
+
+        {/* Income balancer */}
+        <section className="mt-6">
+          <IncomeBalancer budgetScenario={budget} standardScenario={standard} />
+        </section>
 
         {/* 2×2 scenario grid */}
         <section className="mt-8">
@@ -179,7 +231,7 @@ export default async function CampusCostPage({ params }: PageProps) {
                   <CostRow icon={<Utensils size={14} />} label="Food" value={s.breakdown.food} />
                   <CostRow icon={<Bus size={14} />} label="Transport" value={s.breakdown.transport} />
                   <CostRow icon={<Smartphone size={14} />} label="Data" value={s.breakdown.data} />
-                  <CostRow icon={<Lightbulb size={14} />} label="Utilities" value={s.breakdown.utilities} />
+                  <CostRow icon={<Lightbulb size={14} />} label={`Electricity (${zesco.tier})`} value={s.breakdown.utilities} />
                   <CostRow icon={<BookOpen size={14} />} label="Books" value={s.breakdown.books} />
                   <CostRow icon={<Sparkles size={14} />} label="Social" value={s.breakdown.social} />
                 </div>
@@ -188,28 +240,47 @@ export default async function CampusCostPage({ params }: PageProps) {
           </div>
         </section>
 
-        {/* Rent source */}
+        {/* Data sources — transparency block */}
         <section className="mt-8">
           <div className="rounded-xl border border-blue-200 bg-blue-50 p-4">
             <div className="flex items-start gap-2">
               <AlertCircle size={16} className="text-blue-600 mt-0.5 shrink-0" />
-              <div className="text-xs text-blue-900 leading-relaxed">
+              <div className="text-xs text-blue-900 leading-relaxed space-y-1.5">
                 <p>
-                  <strong>How rent is calculated:</strong>{" "}
-                  {isLive
-                    ? `K${rentPrivate} is the median price across ${prices.length} active Peza listing${prices.length === 1 ? "" : "s"} near ${baseline.campusName}. Shared room price is estimated at 60% of private.`
-                    : `Not enough live listings yet — using a conservative baseline estimate.`}
+                  <strong>Rent:</strong>{" "}
+                  {isRentLive
+                    ? `Median of ${prices.length} active Peza listings near ${baseline.campusName}. Outliers outside K200–K2,500 removed. Updated ${latestRentUpdate ? timeAgoShort(latestRentUpdate) : "recently"}.`
+                    : `Not enough active listings yet — using a conservative baseline. This page will upgrade to live rent as soon as more rooms are listed.`}
                 </p>
-                <p className="mt-1.5">
-                  Food, transport, data, utilities, books, and social are documented estimates
-                  representing typical {baseline.campusName} student spending. Actual costs vary.
+                <p>
+                  <strong>Food:</strong> National food price series from{" "}
+                  <a
+                    href="https://fpma.fao.org"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-semibold"
+                  >
+                    FAO GIEWS
+                  </a>{" "}
+                  (sourced from ZAMSTATS). Latest data:{" "}
+                  <strong>{food.dataDate ?? "baseline"}</strong>.
                 </p>
-                <Link
-                  href={`/housing/${campus}`}
-                  className="mt-2 inline-block font-semibold text-blue-700 underline"
-                >
-                  See all {prices.length} live {baseline.campusName} rooms →
-                </Link>
+                <p>
+                  <strong>Electricity:</strong> ZESCO residential tariff (effective 1 Nov 2025 – 31 Oct 2027), tiered at{" "}
+                  <strong>K{zesco.total}/month</strong> for ~{baseline.estKwhPerMonth} kWh.{" "}
+                  <a
+                    href="https://www.zesco.co.zm/tariff"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline font-semibold"
+                  >
+                    Verify current rates →
+                  </a>
+                </p>
+                <p>
+                  <strong>Transport, data, books, social:</strong> Documented baselines
+                  representing typical Zambian student spending. Actual costs vary.
+                </p>
               </div>
             </div>
           </div>
@@ -228,34 +299,43 @@ export default async function CampusCostPage({ params }: PageProps) {
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
                 Students at {baseline.campusName} typically spend{" "}
-                <strong>{fmtK(budget.breakdown.total)}–{fmtK(standard.breakdown.total)} per month</strong>.
-                Budget option ({fmtK(budget.breakdown.total)}) includes shared rent at {fmtK(rentShared)},
-                budget food, and minimal spending. Standard option ({fmtK(standard.breakdown.total)})
-                includes a private room at {fmtK(rentPrivate)}, normal food, and moderate spending.
+                <strong>
+                  {fmtK(budget.breakdown.total)}–{fmtK(standard.breakdown.total)} per
+                  month
+                </strong>
+                . Budget option ({fmtK(budget.breakdown.total)}) includes shared rent at{" "}
+                {fmtK(rentShared)}, budget food, and minimal spending. Standard option (
+                {fmtK(standard.breakdown.total)}) includes a private room at{" "}
+                {fmtK(rentPrivate)}, normal food, and moderate spending.
               </p>
             </div>
 
             <div>
               <h3 className="text-base font-semibold text-gray-900">
-                How much is rent near {baseline.campusName}?
+                Can I afford to live at {baseline.campusName} on a tight budget?
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                Private rooms near {baseline.campusName} cost around{" "}
-                <strong>{fmtK(rentPrivate)} per month</strong>
-                {isLive ? ` (median of ${prices.length} active Peza listings)` : " (estimated)"}.
-                Shared rooms average {fmtK(rentShared)} per month.
+                The cheapest viable month is{" "}
+                <strong>{fmtK(budget.breakdown.total)}</strong> — shared room, cooking
+                your own food, minimal transport and social spending. Use the income
+                balancer above: enter your monthly income and it shows exactly how much
+                you'd have left, or how much you'd be short.
               </p>
             </div>
 
             <div>
               <h3 className="text-base font-semibold text-gray-900">
-                What is the cheapest way to live at {baseline.campusName}?
+                How is the rent number calculated?
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-gray-700">
-                The cheapest viable option is{" "}
-                <strong>{fmtK(budget.breakdown.total)}/month</strong> — a shared room, cooking your
-                own food, minimal transport, and limited social spending. Students who book through
-                Peza also save on agent fees and avoid scams.
+                Rent is the <strong>median</strong> of all active Peza listings near{" "}
+                {baseline.campusName}
+                {isRentLive
+                  ? ` (currently ${prices.length} listings, updated ${latestRentUpdate ? timeAgoShort(latestRentUpdate) : "recently"})`
+                  : ""}
+                . Listings priced below K200 or above K2,500 are excluded to remove
+                outliers that don't reflect typical student housing. Shared room rent is
+                estimated at 60% of private room rent.
               </p>
             </div>
           </div>
