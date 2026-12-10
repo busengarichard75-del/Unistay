@@ -201,7 +201,6 @@ export function Navbar() {
                   <Link href="/services" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Wrench size={16} /> Services</Link>
                   <Link href="/marketplace" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShoppingBag size={16} /> Marketplace</Link>
                   <Link href="/library" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><BookOpen size={16} /> Library</Link>
-                  <Link href="/cost-of-living" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Wallet size={16} /> Cost of Living</Link>
 
                   {isAdminEmail(user.email) && <Link href="/admin" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShieldCheck size={16} /> Admin</Link>}
 
@@ -300,7 +299,6 @@ export function Navbar() {
                 <Link href="/services" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><Wrench size={16} /><span className="hidden xs:inline sm:inline">Services</span></Link>
                 <Link href="/marketplace" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><ShoppingBag size={16} /><span className="hidden xs:inline sm:inline">Marketplace</span></Link>
                 <Link href="/library" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><BookOpen size={16} /><span className="hidden xs:inline sm:inline">Library</span></Link>
-                <Link href="/cost-of-living" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><Wallet size={16} /><span className="hidden xs:inline sm:inline">Cost of Living</span></Link>
                 <Link href="/login" className="text-xs font-medium text-gray-300 hover:text-white sm:text-sm">Log In</Link>
                 <Link href="/signup" className="shrink-0 whitespace-nowrap rounded-full bg-[var(--nexora-primary)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--nexora-primary-hover)] sm:px-4 sm:py-2 sm:text-sm">Sign Up</Link>
               </>
@@ -314,7 +312,7 @@ export function Navbar() {
             <QuickNavIcon href="/marketplace" label="Market" accent="from-orange-500 to-pink-600" icon={<ShoppingBag size={16} />} isActive={isActivePath("/marketplace")} />
             <QuickNavIcon href="/services" label="Services" accent="from-cyan-500 to-teal-600" icon={<Wrench size={16} />} isActive={isActivePath("/services")} />
             <QuickNavIcon href="/library" label="Library" accent="from-indigo-500 to-purple-600" icon={<BookOpen size={16} />} isActive={isActivePath("/library")} />
-            <QuickNavIcon href="/cost-of-living" label="Costs" accent="from-emerald-500 to-teal-600" icon={<Wallet size={16} />} isActive={isActivePath("/cost-of-living")} />
+            <QuickNavIcon href="/map" label="Map" accent="from-emerald-500 to-teal-600" icon={<MapIcon size={16} />} isActive={isActivePath("/map")} />
           </div>
         </div>
       </header>
