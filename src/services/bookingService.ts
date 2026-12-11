@@ -15,16 +15,11 @@ import { db } from "@/lib/firebase";
 import { Booking, BookingStatus } from "@/types/booking";
 import { isBookingExpired } from "@/lib/bookingExpiration";
 
-// Lazy — do NOT call collection() at module scope. This file is
-// imported by layout-level and admin-level components, so it runs
-// during SSR; module-scope Firestore access crashes the server render.
-function bookingsRef() {
-  return collection(db, "bookings");
-}
+const bookingsRef = collection(db, "bookings");
 
 export async function addBooking(data: Omit<Booking, "id">): Promise<string> {
   try {
-    const docRef = await addDoc(bookingsRef(), data);
+    const docRef = await addDoc(bookingsRef, data);
     return docRef.id;
   } catch (error) {
     console.error("Failed to add booking:", error);
@@ -35,7 +30,7 @@ export async function addBooking(data: Omit<Booking, "id">): Promise<string> {
 export async function getBookingsByStudent(studentId: string): Promise<Booking[]> {
   try {
     const q = query(
-      bookingsRef(),
+      bookingsRef,
       where("studentId", "==", studentId),
       orderBy("createdAt", "desc")
     );
@@ -50,7 +45,7 @@ export async function getBookingsByStudent(studentId: string): Promise<Booking[]
 export async function getBookingsForLandlord(landlordId: string): Promise<Booking[]> {
   try {
     const q = query(
-      bookingsRef(),
+      bookingsRef,
       where("landlordId", "==", landlordId),
       orderBy("createdAt", "desc")
     );
@@ -65,7 +60,7 @@ export async function getBookingsForLandlord(landlordId: string): Promise<Bookin
 export async function getAllApprovedBookings(): Promise<Booking[]> {
   try {
     const q = query(
-      bookingsRef(),
+      bookingsRef,
       where("status", "==", "approved"),
       orderBy("createdAt", "desc")
     );
@@ -153,7 +148,7 @@ export async function confirmBooking(
 export async function expireExpiredBookings(userId: string): Promise<number> {
   try {
     const q = query(
-      bookingsRef(),
+      bookingsRef,
       where("studentId", "==", userId),
       where("status", "==", "approved")
     );

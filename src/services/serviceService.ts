@@ -16,17 +16,12 @@ import { Service } from "@/types/service";
 import { withRetry, shouldRetryRead } from "@/lib/firestoreRetry";
 import { assertUnderServiceLimit } from "@/lib/listingLimit"; // ⭐ FIXED import
 
-// Lazy — do NOT call collection() at module scope. This file is
-// transitively imported by client components and gets evaluated
-// during SSR; module-scope Firestore access crashes the server render.
-function servicesRef() {
-  return collection(db, "services");
-}
+const servicesRef = collection(db, "services");
 
 export async function addService(data: Omit<Service, "id">): Promise<string> {
   try {
     await assertUnderServiceLimit(data.ownerId); // ⭐ FIXED: was assertUnderListingLimit
-    const docRef = await addDoc(servicesRef(), data);
+    const docRef = await addDoc(servicesRef, data);
     return docRef.id;
   } catch (error) {
     console.error("Failed to add service:", error);
@@ -50,7 +45,7 @@ export async function getServiceById(id: string): Promise<Service | null> {
 
 export async function getAllServices(): Promise<Service[]> {
   try {
-    const q = query(servicesRef(), orderBy("createdAt", "desc"));
+    const q = query(servicesRef, orderBy("createdAt", "desc"));
     const snap = await withRetry(
       () => getDocs(q),
       { shouldRetry: shouldRetryRead }
@@ -65,7 +60,7 @@ export async function getAllServices(): Promise<Service[]> {
 export async function getServicesByOwner(ownerId: string): Promise<Service[]> {
   try {
     const q = query(
-      servicesRef(),
+      servicesRef,
       where("ownerId", "==", ownerId),
       orderBy("createdAt", "desc")
     );
@@ -109,7 +104,7 @@ export async function getServicesByCategory(
 ): Promise<Service[]> {
   try {
     const q = query(
-      servicesRef(),
+      servicesRef,
       where("category", "==", category),
       orderBy("createdAt", "desc")
     );

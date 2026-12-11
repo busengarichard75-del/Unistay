@@ -1,6 +1,6 @@
 // src/app/library/page.tsx
 import { Suspense } from "react";
-import { getApprovedLibraryEntriesServer } from "@/services/libraryService.server";
+import { getApprovedLibraryEntries } from "@/services/libraryService";
 import { LibraryEntry } from "@/types/library";
 import { LibraryClient } from "./LibraryClient";
 
@@ -8,8 +8,13 @@ import { LibraryClient } from "./LibraryClient";
 export const revalidate = 60;
 
 export default async function LibraryPage() {
-  const all = await getApprovedLibraryEntriesServer();
-  const initialEntries = (all as LibraryEntry[]).slice(0, 20);
+  let initialEntries: LibraryEntry[] = [];
+  try {
+    const all = await getApprovedLibraryEntries();
+    initialEntries = (all as LibraryEntry[]).slice(0, 20);
+  } catch (error) {
+    console.error("Library prefetch failed:", error);
+  }
 
   return (
     <Suspense fallback={<LibrarySkeleton />}>

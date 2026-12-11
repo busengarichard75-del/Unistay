@@ -13,17 +13,12 @@ import {
 import { db } from "@/lib/firebase";
 import { Article } from "@/types/article";
 
-// Lazy — do NOT call collection() at module scope. This file is
-// imported by admin components and runs during SSR; module-scope
-// Firestore access crashes the server render.
-function articlesRef() {
-  return collection(db, "articles");
-}
+const articlesRef = collection(db, "articles");
 
 export async function getPublishedArticles(): Promise<Article[]> {
   try {
     const q = query(
-      articlesRef(),
+      articlesRef,
       where("published", "==", true),
       orderBy("createdAt", "desc")
     );
@@ -37,7 +32,7 @@ export async function getPublishedArticles(): Promise<Article[]> {
 
 export async function getAllArticles(): Promise<Article[]> {
   try {
-    const q = query(articlesRef(), orderBy("createdAt", "desc"));
+    const q = query(articlesRef, orderBy("createdAt", "desc"));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Article));
   } catch (error) {
@@ -48,7 +43,7 @@ export async function getAllArticles(): Promise<Article[]> {
 
 export async function getArticleBySlug(slug: string): Promise<Article | null> {
   try {
-    const q = query(articlesRef(), where("slug", "==", slug), where("published", "==", true));
+    const q = query(articlesRef, where("slug", "==", slug), where("published", "==", true));
     const snap = await getDocs(q);
     if (snap.empty) return null;
     return { id: snap.docs[0].id, ...snap.docs[0].data() } as Article;
@@ -73,7 +68,7 @@ export async function createArticle(data: Omit<Article, "id" | "createdAt" | "up
       }
     });
 
-    const docRef = await addDoc(articlesRef(), payload);
+    const docRef = await addDoc(articlesRef, payload);
     return docRef.id;
   } catch (error) {
     console.error("Failed to create article:", error);

@@ -17,12 +17,7 @@ import { Product } from "@/types/product";
 import { withRetry, shouldRetryRead } from "@/lib/firestoreRetry";
 import { assertUnderListingLimit } from "@/lib/listingLimit";
 
-// Lazy — do NOT call collection() at module scope. This file is
-// transitively imported by client components and gets evaluated
-// during SSR; module-scope Firestore access crashes the server render.
-function productsRef() {
-  return collection(db, "products");
-}
+const productsRef = collection(db, "products");
 
 /**
  * Create a product.
@@ -32,7 +27,7 @@ function productsRef() {
 export async function addProduct(data: Omit<Product, "id">): Promise<string> {
   try {
     await assertUnderListingLimit(data.ownerId);
-    const docRef = await addDoc(productsRef(), data);
+    const docRef = await addDoc(productsRef, data);
     return docRef.id;
   } catch (error) {
     console.error("Failed to add product:", error);
@@ -64,7 +59,7 @@ export async function getProductById(id: string): Promise<Product | null> {
  */
 export async function getAllProducts(): Promise<Product[]> {
   try {
-    const q = query(productsRef(), orderBy("createdAt", "desc"));
+    const q = query(productsRef, orderBy("createdAt", "desc"));
     const snap = await withRetry(
       () => getDocs(q),
       { shouldRetry: shouldRetryRead }
@@ -83,7 +78,7 @@ export async function getAllProducts(): Promise<Product[]> {
 export async function getProductsByOwner(ownerId: string): Promise<Product[]> {
   try {
     const q = query(
-      productsRef(),
+      productsRef,
       where("ownerId", "==", ownerId),
       orderBy("createdAt", "desc")
     );
@@ -148,7 +143,7 @@ export async function getProductsByCategory(
 ): Promise<Product[]> {
   try {
     const q = query(
-      productsRef(),
+      productsRef,
       where("category", "==", category),
       orderBy("createdAt", "desc")
     );
