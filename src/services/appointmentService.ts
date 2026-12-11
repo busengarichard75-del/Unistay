@@ -11,13 +11,18 @@ import {
 import { db } from "@/lib/firebase";
 import { Appointment } from "@/types/appointment";
 
-const apptsRef = collection(db, "appointments");
+// Lazy — do NOT call collection() at module scope. This file is
+// imported by dashboards and runs during SSR; module-scope Firestore
+// access crashes the server render.
+function apptsRef() {
+  return collection(db, "appointments");
+}
 
 export async function createAppointment(
   data: Omit<Appointment, "id" | "createdAt" | "status">
 ): Promise<string> {
   try {
-    const docRef = await addDoc(apptsRef, {
+    const docRef = await addDoc(apptsRef(), {
       ...data,
       status: "pending",
       createdAt: Date.now(),
@@ -32,7 +37,7 @@ export async function createAppointment(
 export async function getProviderAppointments(providerId: string): Promise<Appointment[]> {
   try {
     // ⭐ Removed orderBy() — avoids composite index requirement
-    const q = query(apptsRef, where("providerId", "==", providerId));
+    const q = query(apptsRef(), where("providerId", "==", providerId));
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => ({ id: d.id, ...d.data() } as Appointment))
@@ -45,7 +50,7 @@ export async function getProviderAppointments(providerId: string): Promise<Appoi
 
 export async function getStudentAppointments(studentId: string): Promise<Appointment[]> {
   try {
-    const q = query(apptsRef, where("studentId", "==", studentId));
+    const q = query(apptsRef(), where("studentId", "==", studentId));
     const snap = await getDocs(q);
     return snap.docs
       .map((d) => ({ id: d.id, ...d.data() } as Appointment))
@@ -58,7 +63,7 @@ export async function getStudentAppointments(studentId: string): Promise<Appoint
 
 export async function getAllAppointments(): Promise<Appointment[]> {
   try {
-    const snap = await getDocs(apptsRef);
+    const snap = await getDocs(apptsRef());
     return snap.docs
       .map((d) => ({ id: d.id, ...d.data() } as Appointment))
       .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));

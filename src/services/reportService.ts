@@ -13,7 +13,12 @@ import {
 import { db } from "@/lib/firebase";
 import { Report, ReportReason, ReportStatus, ReportTargetType } from "@/types/report";
 
-const reportsRef = collection(db, "reports");
+// Lazy — do NOT call collection() at module scope. This file is
+// imported by admin components and runs during SSR; module-scope
+// Firestore access crashes the server render.
+function reportsRef() {
+  return collection(db, "reports");
+}
 
 interface SubmitReportData {
   reporterId: string;
@@ -36,7 +41,7 @@ export async function hasUserReportedTarget(
 ): Promise<boolean> {
   try {
     const q = query(
-      reportsRef,
+      reportsRef(),
       where("reporterId", "==", reporterId),
       where("targetId", "==", targetId)
     );
@@ -48,7 +53,7 @@ export async function hasUserReportedTarget(
 }
 
 export async function submitReport(data: SubmitReportData): Promise<string> {
-  const docRef = await addDoc(reportsRef, {
+  const docRef = await addDoc(reportsRef(), {
     ...data,
     status: "pending" as ReportStatus,
     createdAt: Date.now(),
@@ -58,7 +63,7 @@ export async function submitReport(data: SubmitReportData): Promise<string> {
 
 export async function getAllReports(): Promise<Report[]> {
   try {
-    const q = query(reportsRef, orderBy("createdAt", "desc"));
+    const q = query(reportsRef(), orderBy("createdAt", "desc"));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Report));
   } catch (error) {

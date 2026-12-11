@@ -11,7 +11,13 @@ import {
 import { db } from "@/lib/firebase";
 import { AskPezaRequest } from "@/types/askPeza";
 
-const requestsRef = collection(db, "wantedRequests");
+// Lazy — do NOT call collection() at module scope. This service is imported
+// by layout-level components (PostAuthWelcomeModal), so it participates in
+// the module-evaluation graph of EVERY route. Module-scope Firestore access
+// here crashes SSR for the entire app, including /_not-found.
+function requestsRef() {
+  return collection(db, "wantedRequests");
+}
 
 /**
  * Student creates a new request
@@ -20,7 +26,7 @@ export async function createAskPezaRequest(
   data: Omit<AskPezaRequest, "id" | "createdAt" | "status">
 ): Promise<string> {
   try {
-    const docRef = await addDoc(requestsRef, {
+    const docRef = await addDoc(requestsRef(), {
       ...data,
       status: "pending",
       createdAt: Date.now(),
@@ -37,7 +43,7 @@ export async function createAskPezaRequest(
  */
 export async function getAllAskPezaRequests(): Promise<AskPezaRequest[]> {
   try {
-    const q = query(requestsRef, orderBy("createdAt", "desc"));
+    const q = query(requestsRef(), orderBy("createdAt", "desc"));
     const snap = await getDocs(q);
     return snap.docs.map((d) => ({ id: d.id, ...d.data() } as AskPezaRequest));
   } catch (error) {

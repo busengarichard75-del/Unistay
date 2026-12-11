@@ -1,4 +1,3 @@
-// src/services/libraryService.ts
 import {
   collection,
   addDoc,
@@ -21,7 +20,12 @@ import {
 import { withRetry, shouldRetryRead } from "@/lib/firestoreRetry";
 import { trackEvent } from "@/lib/analyticsEvents";
 
-const libraryRef = collection(db, "library");
+// Lazy — do NOT call collection() at module scope. This file is
+// transitively imported by client components and gets evaluated
+// during SSR; module-scope Firestore access crashes the server render.
+function libraryRef() {
+  return collection(db, "library");
+}
 
 // ─────────────────────────────────────────────────────────
 // CREATE — public entry (no driveLink; driveLink lives in libraryPrivate)
@@ -31,7 +35,7 @@ export async function addLibraryEntry(
   data: Omit<LibraryEntryPublic, "id">
 ): Promise<string> {
   try {
-    const docRef = await addDoc(libraryRef, data);
+    const docRef = await addDoc(libraryRef(), data);
     return docRef.id;
   } catch (error) {
     console.error("Failed to add library entry:", error);
@@ -91,7 +95,7 @@ export async function getLibraryEntryById(
 export async function getApprovedLibraryEntries(): Promise<LibraryEntryPublic[]> {
   try {
     const q = query(
-      libraryRef,
+      libraryRef(),
       where("status", "==", "approved"),
       orderBy("createdAt", "desc")
     );
@@ -116,7 +120,7 @@ export async function getLibraryEntriesByUploader(
 ): Promise<LibraryEntryPublic[]> {
   try {
     const q = query(
-      libraryRef,
+      libraryRef(),
       where("uploaderId", "==", uploaderId),
       orderBy("createdAt", "desc")
     );
@@ -137,7 +141,7 @@ export async function getLibraryEntriesByUploader(
 export async function getPendingLibraryEntries(): Promise<LibraryEntryPublic[]> {
   try {
     const q = query(
-      libraryRef,
+      libraryRef(),
       where("status", "==", "pending"),
       orderBy("createdAt", "asc")
     );
@@ -160,7 +164,7 @@ export async function getApprovedLibraryEntriesByCategory(
 ): Promise<LibraryEntryPublic[]> {
   try {
     const q = query(
-      libraryRef,
+      libraryRef(),
       where("status", "==", "approved"),
       where("category", "==", category),
       orderBy("createdAt", "desc")
@@ -217,14 +221,10 @@ export async function deleteLibraryEntry(id: string): Promise<void> {
 
 // ─────────────────────────────────────────────────────────
 // UNLOCK SYSTEM — direct Firestore client calls, no API routes.
-// Firestore rules enforce everything (who can read libraryPrivate,
-// who can create libraryUnlocks, etc.). See firestore.rules.
 // ─────────────────────────────────────────────────────────
 
 /**
  * Check if the current user has unlocked a given library entry.
- * Reads libraryUnlocks/{uid}_{entryId} — rules allow the user to read
- * only their own unlock records.
  */
 export async function checkUnlockState(
   uid: string,
@@ -243,10 +243,6 @@ export async function checkUnlockState(
 
 /**
  * Record that the user completed a challenge for this entry.
- * Firestore rules verify: caller == userId, entryId is a string,
- * challenge is either "share" or "follow", and doc ID matches pattern.
- *
- * ⭐ Also fires the `library_unlock` GA4 event with the entry's university.
  */
 export async function unlockMaterial(
   uid: string,
@@ -265,7 +261,6 @@ export async function unlockMaterial(
     };
     await setDoc(doc(db, "libraryUnlocks", unlockId), payload);
 
-    // ⭐ GA4: library_unlock (with item_id, item_type, university)
     trackEvent({
       action: "library_unlock",
       targetId: entryId,
@@ -282,8 +277,6 @@ export async function unlockMaterial(
 
 /**
  * Fetch the private Google Drive link for a library entry.
- * Firestore rules allow the read only if the caller is the uploader
- * OR has an unlock record. Returns null otherwise.
  */
 export async function getPrivateDriveLink(
   entryId: string
