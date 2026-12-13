@@ -1,3 +1,4 @@
+// src/lib/nexora/knowledge.ts
 /**
  * Peza Knowledge Base – Assistant
  * Humanized, warm, and Zambian-friendly responses.
@@ -363,10 +364,10 @@ export const knowledgeBase: KnowledgeEntry[] = [
   {
     patterns: [
       "how many listings can i add", "listing limit", "how many properties",
-      "max number of listings",
+      "max number of listings", "upgrade", "pricing plan", "plans"
     ],
     response:
-      "Each plan has a listing cap: Basic allows up to 15 listings total (products + services combined), Pro allows 50, and Full-Time is unlimited. If you hit your limit, you'll see an upgrade prompt in your provider dashboard. 🏠 If you run into any issues, reach out to support. 😊",
+      "Great news! 🎉 Listing on Peza ZM is now **completely free and unlimited**. You can add as many products, properties, and services as you want without any upgrade fees or limits. 🏠 If you run into any issues, reach out to support. 😊",
   },
 
   // ==========================================================

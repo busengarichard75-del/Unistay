@@ -4,17 +4,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { ArrowRight, Sparkles, Home as HomeIcon } from "lucide-react";
 import { Navbar } from "@/components/navbar/Navbar";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { Footer } from "@/components/footer/Footer";
-import { PropertyCard } from "@/components/property/PropertyCard";
 import { LibraryCard } from "@/components/library/LibraryCard";
 import {
   CompactServiceCard,
   CompactProductCard,
 } from "@/components/home/FeaturedStrip";
-import { FeaturedRow } from "@/components/home/FeaturedRow";
 import { HomeSearchHero } from "@/components/home/HomeSearchHero";
 import { ServiceDoorwaysGrid } from "@/components/home/ServiceDoorwaysGrid";
 import { HomeFAQ } from "@/components/home/HomeFAQ";
@@ -22,6 +20,7 @@ import { WhyPezaSection } from "@/components/home/WhyPezaSection";
 import { getAllServices } from "@/services/serviceService";
 import { getAllProducts } from "@/services/productService";
 import { getApprovedLibraryEntries } from "@/services/libraryService";
+import { optimizeCardImage } from "@/lib/imageUrl";
 import { useAuth } from "@/lib/AuthContext";
 import type { Property } from "@/types/property";
 import type { Service } from "@/types/service";
@@ -70,7 +69,52 @@ function filterByQuery<T>(
 }
 
 /* ------------------------------------------------------------------ */
-/* Reusable horizontal strip (services / marketplace / library)        */
+/* Compact Property Card (Matches Services Card perfectly)            */
+/* ------------------------------------------------------------------ */
+function CompactPropertyCard({ property }: { property: Property }) {
+  const image = property.imageUrls?.[0] || property.imageUrl;
+  const optimized = image ? optimizeCardImage(image) : null;
+  const periodLabel = property.paymentPeriod === "termly" ? "/term" : "/mo";
+
+  return (
+    <Link
+      href={`/property/${property.id}`}
+      className="group flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all hover:-translate-y-1 hover:shadow-md"
+    >
+      <div className="relative aspect-[4/3] w-full overflow-hidden bg-gray-50">
+        {optimized ? (
+          <img
+            src={optimized}
+            alt={property.title}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-gray-300">
+            <HomeIcon size={24} />
+          </div>
+        )}
+      </div>
+
+      <div className="flex flex-1 flex-col justify-between p-3">
+        <p className="line-clamp-2 text-[13px] font-semibold leading-tight text-gray-900 group-hover:text-[var(--nexora-primary)] transition-colors">
+          {property.title}
+        </p>
+        <div className="mt-2 flex items-baseline gap-0.5">
+          <span className="text-[10px] font-bold text-[var(--nexora-navy)]">K</span>
+          <span className="text-base font-extrabold text-[var(--nexora-navy)] leading-none">
+            {property.price?.toLocaleString()}
+          </span>
+          <span className="ml-1 text-[10px] font-medium text-gray-400">{periodLabel}</span>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Reusable horizontal strip (Housing / services / marketplace / lib) */
 /* ------------------------------------------------------------------ */
 
 interface StripSectionProps<T> {
@@ -249,7 +293,7 @@ export function HomeClient({
         visibleProperties,
         searchQuery,
         (p) => `${p.title} ${p.location} ${p.price}`
-      ).slice(0, 4),
+      ).slice(0, 10),
     [visibleProperties, searchQuery]
   );
 
@@ -259,7 +303,7 @@ export function HomeClient({
         visibleServices,
         searchQuery,
         (s) => `${s.title} ${s.category || ""}`
-      ).slice(0, 6),
+      ).slice(0, 10),
     [visibleServices, searchQuery]
   );
 
@@ -269,7 +313,7 @@ export function HomeClient({
         visibleProducts,
         searchQuery,
         (p) => `${p.name} ${p.category || ""}`
-      ).slice(0, 6),
+      ).slice(0, 10),
     [visibleProducts, searchQuery]
   );
 
@@ -279,7 +323,7 @@ export function HomeClient({
         libraryEntries,
         searchQuery,
         (e) => `${e.title} ${e.courseCode || ""} ${e.description || ""}`
-      ).slice(0, 6),
+      ).slice(0, 10),
     [libraryEntries, searchQuery]
   );
 
@@ -303,8 +347,7 @@ export function HomeClient({
 
       {isStudent && (
         <div className="mx-auto w-full max-w-7xl px-4 pt-3">
-          {/* Changed to bg-white and added shadow-md */}
-          <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-blue-100 bg-white p-3 shadow-md sm:flex-row sm:items-center sm:p-5">
+          <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-blue-200 bg-gradient-to-r from-blue-50 to-indigo-50 p-3 sm:flex-row sm:items-center sm:p-5">
             <div>
               <h3 className="text-sm font-semibold text-[var(--nexora-navy)] sm:text-lg">
                 🧭 Find My Best House
@@ -324,15 +367,16 @@ export function HomeClient({
         </div>
       )}
 
-      <FeaturedRow
+      {/* ⭐ Housing - Now uses StripSection and CompactPropertyCard */}
+      <StripSection
         title="Student housing near your campus"
         subtitle="Verified rooms from K400/month"
-        seeAllHref="/housing/unza"
+        href="/housing/unza"
         seeAllLabel="See all housing"
+        emptyText={emptyMessage("rooms")}
         items={filteredProperties}
         getKey={(p) => p.id}
-        renderItem={(p) => <PropertyCard property={p} />}
-        emptyMessage={emptyMessage("rooms")}
+        renderItem={(p) => <CompactPropertyCard property={p} />}
       />
 
       <StripSection
