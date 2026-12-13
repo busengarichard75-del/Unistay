@@ -14,16 +14,11 @@ import { Product, isProductBoosted, isProductDiscountActive } from "@/types/prod
 import { VerificationBanner } from "@/components/provider/VerificationBanner";
 import { BoostListingModal } from "@/components/provider/BoostListingModal";
 import { ShareMyShopCard } from "@/components/provider/ShareMyShopCard";
-import { UpgradeBanner } from "@/components/provider/UpgradeBanner";
-import { PlanUpgradeModal } from "@/components/provider/PlanUpgradeModal";
-import { ServiceUpgradeModal } from "@/components/provider/ServiceUpgradeModal";
-import { getPlanLimit, getEffectivePlan, PLANS } from "@/lib/plans";
-import { getServicePlanLimit, getEffectiveServicePlan, SERVICE_PLANS } from "@/lib/servicePlans";
 import { toast } from "sonner";
 import {
   Eye, MessageCircle, Package, Plus, Store, Wrench, ShoppingBag,
-  Trash2, Check, Flame, Pencil, Zap, ChevronRight, AlertCircle,
-  Home, Rocket, Crown, Clock, Sparkles, CalendarDays
+  Trash2, Flame, Pencil, Zap, ChevronRight,
+  Clock, CalendarDays, ShieldCheck,
 } from "lucide-react";
 
 function formatDiscountRemaining(expiresAt: number, now: number): string {
@@ -43,9 +38,6 @@ export default function ProviderDashboardPage() {
   const [isFetching, setIsFetching] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [boostTarget, setBoostTarget] = useState<{ kind: "service" | "product"; id: string; title: string } | null>(null);
-  
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [showServiceUpgradeModal, setShowServiceUpgradeModal] = useState(false);
 
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -80,38 +72,6 @@ export default function ProviderDashboardPage() {
   const mostViewed = [...allItems]
     .filter((x) => (x.data.views || 0) > 0)
     .sort((a, b) => (b.data.views || 0) - (a.data.views || 0))[0];
-
-  // ── Product/Property Plan Logic ──
-  const effectivePlan = getEffectivePlan(user?.plan, user?.planExpiry);
-  const planLimit = getPlanLimit(user?.plan, user?.planExpiry);
-  const planName = PLANS[effectivePlan].name;
-  const limitLabel = planLimit === Infinity ? "∞" : planLimit;
-  const isAtProductLimit = planLimit !== Infinity && products.length >= planLimit;
-  
-  const isExpiredPlan = !!user?.plan && user.plan !== "basic" && !!user.planExpiry && user.planExpiry < now;
-  const planDaysRemaining = user?.planExpiry && user.plan !== "basic" && !isExpiredPlan ? Math.ceil((user.planExpiry - now) / 86400000) : null;
-  const usagePct = planLimit === Infinity ? Math.min(100, products.length * 2) : Math.min(100, Math.round((products.length / planLimit) * 100));
-
-  // ── Service Plan Logic ──
-  const effectiveServicePlan = getEffectiveServicePlan(user?.servicePlan, user?.servicePlanExpiry);
-  const serviceLimit = getServicePlanLimit(user?.servicePlan, user?.servicePlanExpiry);
-  const servicePlanName = SERVICE_PLANS[effectiveServicePlan].name;
-  const serviceLimitLabel = serviceLimit === Infinity ? "∞" : serviceLimit;
-  const isAtServiceLimit = serviceLimit !== Infinity && services.length >= serviceLimit;
-
-  const isExpiredServicePlan = !!user?.servicePlan && user.servicePlan !== "free" && !!user.servicePlanExpiry && user.servicePlanExpiry < now;
-  const servicePlanDaysRemaining = user?.servicePlanExpiry && user.servicePlan !== "free" && !isExpiredServicePlan ? Math.ceil((user.servicePlanExpiry - now) / 86400000) : null;
-  const serviceUsagePct = serviceLimit === Infinity ? Math.min(100, services.length * 2) : Math.min(100, Math.round((services.length / serviceLimit) * 100));
-
-  // ─── Per-plan visual theme ───
-  const planTheme = {
-    basic: { cardGradient: "bg-[var(--nexora-navy)]", ring: "", badge: "bg-white/10 text-white border border-white/20", Icon: Home, accent: "text-white", bar: "bg-gray-400", ctaUpgrade: "bg-gradient-to-r from-indigo-500 to-purple-600" },
-    pro: { cardGradient: "bg-gradient-to-br from-[var(--nexora-navy)] via-indigo-900 to-indigo-800", ring: "ring-2 ring-indigo-400/40 shadow-lg shadow-indigo-500/20", badge: "bg-indigo-500 text-white border border-indigo-300/40 shadow-md shadow-indigo-500/30", Icon: Rocket, accent: "text-indigo-300", bar: "bg-indigo-400", ctaUpgrade: "bg-gradient-to-r from-amber-500 to-yellow-500" },
-    full_time: { cardGradient: "bg-gradient-to-br from-[var(--nexora-navy)] via-amber-950/70 to-amber-900", ring: "ring-2 ring-amber-400/50 shadow-lg shadow-amber-500/25", badge: "bg-gradient-to-r from-amber-400 to-yellow-400 text-amber-950 font-bold border border-amber-300 shadow-md shadow-amber-500/40", Icon: Crown, accent: "text-amber-300", bar: "bg-gradient-to-r from-amber-400 to-yellow-400", ctaUpgrade: "" },
-  } as const;
-
-  const theme = planTheme[effectivePlan];
-  const PlanIcon = theme.Icon;
 
   async function handleDelete(kind: "service" | "product", id: string, label: string) {
     if (!window.confirm(`Delete "${label}"? This cannot be undone.`)) return;
@@ -177,26 +137,20 @@ export default function ProviderDashboardPage() {
         <div className="mb-4"><BackButton /></div>
 
         {/* ─────── PREMIUM WELCOME CARD ─────── */}
-        <div className={`relative overflow-hidden rounded-2xl p-6 text-white transition-all duration-500 ${theme.cardGradient} ${theme.ring}`}>
-          {effectivePlan !== "basic" && (
-            <div className={`pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full blur-3xl ${effectivePlan === "pro" ? "bg-indigo-400/30" : "bg-amber-400/30"}`} />
-          )}
+        <div className="relative overflow-hidden rounded-2xl p-6 text-white bg-gradient-to-br from-[var(--nexora-navy)] via-slate-900 to-slate-800 shadow-lg">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-blue-400/20 blur-3xl" />
           <div className="relative z-10 flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
               <p className="text-xs uppercase tracking-wider text-gray-400">Welcome back</p>
               <h1 className="mt-1 text-2xl font-extrabold truncate">{displayName}</h1>
               <p className="mt-1 text-xs text-gray-300">{providerLabel} · {uniName}</p>
             </div>
-            <div className="shrink-0 flex flex-col items-end gap-2">
-              <div className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider ${theme.badge}`}>
-                <PlanIcon size={14} /><span>{planName}</span>
+            {isVerified && (
+              <div className="shrink-0 flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 border border-emerald-400/30">
+                <ShieldCheck size={14} />
+                Verified
               </div>
-              {isExpiredPlan ? (
-                <span className="flex items-center gap-1 rounded-full bg-red-500/20 px-2 py-0.5 text-[10px] font-semibold text-red-200 border border-red-400/30"><Clock size={10} /> Expired</span>
-              ) : planDaysRemaining !== null ? (
-                <span className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white/90 border border-white/20"><Clock size={10} /> {planDaysRemaining === 1 ? "1 day left" : `${planDaysRemaining} days left`}</span>
-              ) : null}
-            </div>
+            )}
           </div>
         </div>
 
@@ -214,55 +168,9 @@ export default function ProviderDashboardPage() {
           </Link>
         </div>
 
-        {/* ─────── SERVICE PLAN CARD ─────── */}
-        <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between gap-3 mb-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-purple-100 text-purple-600"><Sparkles size={18} /></div>
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Service Shop Plan</p>
-                <p className="text-sm font-bold text-gray-900">{servicePlanName}</p>
-              </div>
-            </div>
-            {effectiveServicePlan !== "pro" && <button onClick={() => setShowServiceUpgradeModal(true)} className="rounded-full bg-gradient-to-r from-purple-600 to-pink-500 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:scale-105">Upgrade →</button>}
-            {effectiveServicePlan === "pro" && <span className="rounded-full bg-amber-500 text-white px-3 py-1 text-[10px] font-bold uppercase tracking-wider shadow-sm">⭐ Best Plan</span>}
-          </div>
-          <div className="flex items-baseline justify-between mb-2">
-            <p className="text-xs text-gray-600"><span className="font-bold text-gray-900">{services.length}</span> / <span className="font-bold text-gray-900">{serviceLimitLabel}</span> services used</p>
-            <p className="text-xs font-semibold text-gray-500">{serviceLimit === Infinity ? "Unlimited" : `${serviceUsagePct}%`}</p>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200"><div className="h-full rounded-full bg-purple-500 transition-all" style={{ width: `${serviceLimit === Infinity ? Math.min(50, serviceUsagePct) : serviceUsagePct}%` }} /></div>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-gray-600">
-            {effectiveServicePlan === "free" && <><span className="flex items-center gap-1"><Check size={11} className="text-emerald-500" /> 1 service</span><span className="flex items-center gap-1"><Check size={11} className="text-emerald-500" /> Standard support</span></>}
-            {effectiveServicePlan === "standard" && <><span className="flex items-center gap-1"><Check size={11} className="text-purple-600" /> 3 services</span><span className="flex items-center gap-1"><Check size={11} className="text-purple-600" /> Priority support</span></>}
-            {effectiveServicePlan === "pro" && <><span className="flex items-center gap-1"><Check size={11} className="text-amber-600" /> Unlimited services</span><span className="flex items-center gap-1"><Check size={11} className="text-amber-600" /> Top placement</span></>}
-          </div>
-        </div>
-
-        {/* ─────── PRODUCT PLAN CARD ─────── */}
-        <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-          <div className="flex items-start justify-between gap-3 mb-4">
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-600"><ShoppingBag size={18} /></div>
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold">Product/Property Plan</p>
-                <p className="text-sm font-bold text-gray-900">{planName}</p>
-              </div>
-            </div>
-            {effectivePlan !== "full_time" && <button onClick={() => setShowUpgradeModal(true)} className="rounded-full bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-1.5 text-[11px] font-bold text-white shadow-sm hover:scale-105">Upgrade →</button>}
-          </div>
-          <div className="flex items-baseline justify-between mb-2">
-            <p className="text-xs text-gray-600"><span className="font-bold text-gray-900">{products.length}</span> / <span className="font-bold text-gray-900">{limitLabel}</span> listings used</p>
-            <p className="text-xs font-semibold text-gray-500">{planLimit === Infinity ? "Unlimited" : `${usagePct}%`}</p>
-          </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-gray-200"><div className={`h-full rounded-full transition-all ${theme.bar}`} style={{ width: `${planLimit === Infinity ? Math.min(50, usagePct) : usagePct}%` }} /></div>
-        </div>
-
         <div className="mt-4"><VerificationBanner user={user} /></div>
 
         {hasAnyListing && <div className="mt-6"><ShareMyShopCard uid={user.uid} displayName={displayName} /></div>}
-
-        <div className="mt-6"><UpgradeBanner plan={user.plan} planExpiry={user.planExpiry} used={products.length} limit={planLimit} onClick={() => setShowUpgradeModal(true)} /></div>
 
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard icon={Eye} label="Views" value={totalViews} />
@@ -284,85 +192,43 @@ export default function ProviderDashboardPage() {
         {/* ⭐ ADD LISTING — SPLIT INTO TWO INDEPENDENT BUTTONS */}
         {isVerified ? (
           <div className="mt-6 space-y-3">
-            {/* Add Product — independent from services */}
-            {isAtProductLimit ? (
-              <button
-                onClick={() => setShowUpgradeModal(true)}
-                className="flex w-full items-center gap-4 rounded-2xl border-2 border-amber-200 bg-amber-50 p-5 text-left shadow-sm transition-all hover:border-amber-300"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600">
-                  <ShoppingBag size={24} />
-                </div>
-                <div className="flex-1">
-                  <p className="text-base font-bold text-amber-900">Product limit reached</p>
-                  <p className="text-xs text-amber-700">
-                    You've used all {limitLabel} product slots on your {planName} plan. Tap to upgrade.
-                  </p>
-                </div>
-                <ChevronRight size={18} className="text-amber-500" />
-              </button>
-            ) : (
-              <Link
-                href="/dashboard/provider/add-listing?type=product"
-                className={`flex w-full items-center gap-4 rounded-2xl p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98] ${
-                  effectivePlan === "full_time"
-                    ? "bg-gradient-to-r from-amber-500 to-yellow-500"
-                    : effectivePlan === "pro"
-                    ? "bg-gradient-to-r from-indigo-500 to-purple-600"
-                    : "bg-gradient-to-r from-blue-500 to-indigo-600"
-                }`}
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
-                  <ShoppingBag size={24} />
-                </div>
-                <div className="flex-1">
-                  <p className="text-base font-bold">
-                    {products.length === 0 ? "Add Your First Product" : "Add Another Product"}
-                  </p>
-                  <p className="text-xs text-white/80">
-                    {products.length}/{limitLabel} used · Sell phones, books, food…
-                  </p>
-                </div>
-                <ChevronRight size={18} className="text-white/70" />
-              </Link>
-            )}
+            {/* Add Product */}
+            <Link
+              href="/dashboard/provider/add-listing?type=product"
+              className="flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
+                <ShoppingBag size={24} />
+              </div>
+              <div className="flex-1">
+                <p className="text-base font-bold">
+                  {products.length === 0 ? "Add Your First Product" : "Add Another Product"}
+                </p>
+                <p className="text-xs text-white/80">
+                  Sell phones, books, food, and more…
+                </p>
+              </div>
+              <ChevronRight size={18} className="text-white/70" />
+            </Link>
 
-            {/* Add Service — independent from products */}
-            {isAtServiceLimit ? (
-              <button
-                onClick={() => setShowServiceUpgradeModal(true)}
-                className="flex w-full items-center gap-4 rounded-2xl border-2 border-purple-200 bg-purple-50 p-5 text-left shadow-sm transition-all hover:border-purple-300"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-purple-100 text-purple-600">
-                  <Wrench size={24} />
-                </div>
-                <div className="flex-1">
-                  <p className="text-base font-bold text-purple-900">Service limit reached</p>
-                  <p className="text-xs text-purple-700">
-                    You've used all {serviceLimitLabel} service slots on your {servicePlanName} plan. Tap to upgrade.
-                  </p>
-                </div>
-                <ChevronRight size={18} className="text-purple-500" />
-              </button>
-            ) : (
-              <Link
-                href="/dashboard/provider/add-listing?type=service"
-                className="flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-500 p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]"
-              >
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
-                  <Wrench size={24} />
-                </div>
-                <div className="flex-1">
-                  <p className="text-base font-bold">
-                    {services.length === 0 ? "Add Your First Service" : "Add Another Service"}
-                  </p>
-                  <p className="text-xs text-white/80">
-                    {services.length}/{serviceLimitLabel} used · Barber, printing, repairs…
-                  </p>
-                </div>
-                <ChevronRight size={18} className="text-white/70" />
-              </Link>
-            )}
+            {/* Add Service */}
+            <Link
+              href="/dashboard/provider/add-listing?type=service"
+              className="flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-500 p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]"
+            >
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
+                <Wrench size={24} />
+              </div>
+              <div className="flex-1">
+                <p className="text-base font-bold">
+                  {services.length === 0 ? "Add Your First Service" : "Add Another Service"}
+                </p>
+                <p className="text-xs text-white/80">
+                  Barber, printing, repairs, tutoring…
+                </p>
+              </div>
+              <ChevronRight size={18} className="text-white/70" />
+            </Link>
           </div>
         ) : (
           <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 text-center">
@@ -386,8 +252,6 @@ export default function ProviderDashboardPage() {
       </div>
 
       {boostTarget && <BoostListingModal listingId={boostTarget.id} listingTitle={boostTarget.title} listingType={boostTarget.kind} onClose={() => setBoostTarget(null)} onConfirm={handleBoostConfirm} />}
-      <PlanUpgradeModal isOpen={showUpgradeModal} onClose={() => setShowUpgradeModal(false)} currentPlan={user.plan} currentPlanExpiry={user.planExpiry} userEmail={user.email} userName={displayName} />
-      <ServiceUpgradeModal isOpen={showServiceUpgradeModal} onClose={() => setShowServiceUpgradeModal(false)} currentPlan={user.servicePlan} currentPlanExpiry={user.servicePlanExpiry} userEmail={user.email} userName={displayName} />
     </main>
   );
 }

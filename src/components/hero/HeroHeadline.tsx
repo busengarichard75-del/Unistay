@@ -11,7 +11,15 @@ const messages = [
   "Ace your exams with free study materials.",
   "Everything a student needs, in one place.",
   "Your entire campus life, simplified.",
-  "Stop searching. Start settling in."
+  "Stop searching. Start settling in.",
+  "Find your dream room without the scams. 100% verified.",
+  "Your campus plug for rooms, food, and side hustles.",
+  "Split the rent. Share the vibes. Find your perfect roommate.",
+  "Past papers, textbooks, and notes — straight to your phone.",
+  "From hostels to haircuts, we've got your campus sorted.",
+  "Don't just survive campus life. Thrive with Peza.",
+  "The easiest way to buy, sell, and trade on campus.",
+  "Your ultimate cheat code for Zambian campus life."
 ];
 
 export function HeroHeadline() {
@@ -19,24 +27,16 @@ export function HeroHeadline() {
   const [fade, setFade] = useState(false);
 
   useEffect(() => {
-    // Respect reduced motion: keep the first message, no rotation
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-    if (prefersReducedMotion) return;
-
     let swapTimeout: ReturnType<typeof setTimeout>;
 
     const interval = setInterval(() => {
-      // Fade out
-      setFade(true);
+      setFade(true); // Start fade out
 
-      // After 400ms, change text and fade in
       swapTimeout = setTimeout(() => {
         setIndex((prev) => (prev + 1) % messages.length);
-        setFade(false);
+        setFade(false); // Fade back in
       }, 400);
-    }, 4500); // Changes every 4.5 seconds
+    }, 4500); // Change every 4.5 seconds
 
     return () => {
       clearInterval(interval);

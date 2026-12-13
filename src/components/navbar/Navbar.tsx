@@ -8,8 +8,8 @@ import { signOut } from "firebase/auth";
 import {
   Plus, ClipboardList, Calendar, CalendarDays, ShieldCheck, LogOut, Settings,
   LayoutDashboard, ChevronDown, ChevronRight, Menu, X, Bell,
-  Wrench, ShoppingBag, Store, Map as MapIcon, MapPin, User as UserIcon,
-  BookOpen, Heart, Home as HomeIcon, Rocket, Users, Sparkles, Newspaper,
+  Wrench, ShoppingBag, Store, Map as MapIcon, User as UserIcon,
+  BookOpen, Heart, Home as HomeIcon, Users, Sparkles, Newspaper,
   Wallet,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,13 +18,7 @@ import { useAuth } from "@/lib/AuthContext";
 import { isAdminEmail } from "@/lib/admin";
 import { useNotifications } from "@/hooks/useNotifications";
 import { NotificationDropdown } from "@/components/navbar/NotificationDropdown";
-import { PlanUpgradeModal } from "@/components/provider/PlanUpgradeModal";
-import { ServiceUpgradeModal } from "@/components/provider/ServiceUpgradeModal";
 import { AskPezaModal } from "@/components/ask-peza/AskPezaModal";
-import { getEffectivePlan, getPlanLimit } from "@/lib/plans";
-import { getEffectiveServicePlan, getServicePlanLimit } from "@/lib/servicePlans";
-import { getServicesByOwner } from "@/services/serviceService";
-import { getProductsByOwner } from "@/services/productService";
 
 export function Navbar() {
   const { user, isLoading } = useAuth();
@@ -35,58 +29,18 @@ export function Navbar() {
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   
-  // Modals state
-  const [showProductUpgradeModal, setShowProductUpgradeModal] = useState(false);
-  const [showServiceUpgradeModal, setShowServiceUpgradeModal] = useState(false);
-  
   // Ask Peza State
   const [isAskPezaOpen, setIsAskPezaOpen] = useState(false);
   const [askPezaQuery, setAskPezaQuery] = useState("");
-
-  // ⭐ Separate limits
-  const [isAtProductLimit, setIsAtProductLimit] = useState(false);
-  const [isAtServiceLimit, setIsAtServiceLimit] = useState(false);
 
   const menuRef = useRef<HTMLDivElement>(null);
   const { counts, unreadCount } = useNotifications();
 
   const effectiveRole = user?.role || null;
-  const effectivePlan = getEffectivePlan(user?.plan, user?.planExpiry);
-  const effectiveServicePlan = getEffectiveServicePlan(user?.servicePlan, user?.servicePlanExpiry);
-  const canUpgrade = effectiveRole === "service_provider" && (effectivePlan !== "full_time" || effectiveServicePlan !== "pro");
 
   if (pathname?.startsWith("/admin")) {
     return null;
   }
-
-  // ⭐ Check limits for providers (split into two independent flags)
-  useEffect(() => {
-    if (!user || effectiveRole !== "service_provider") return;
-    
-    let active = true;
-    const checkLimits = async () => {
-      try {
-        const [services, products] = await Promise.all([
-          getServicesByOwner(user.uid),
-          getProductsByOwner(user.uid)
-        ]);
-        if (!active) return;
-
-        const productLimit = getPlanLimit(user.plan, user.planExpiry);
-        const serviceLimit = getServicePlanLimit(user.servicePlan, user.servicePlanExpiry);
-
-        const productFull = productLimit !== Infinity && products.length >= productLimit;
-        const serviceFull = serviceLimit !== Infinity && services.length >= serviceLimit;
-
-        setIsAtProductLimit(productFull);
-        setIsAtServiceLimit(serviceFull);
-      } catch {
-        // silent
-      }
-    };
-    checkLimits();
-    return () => { active = false; };
-  }, [user, effectiveRole]);
 
   useEffect(() => {
     const handleOpen = (e: Event) => {
@@ -165,21 +119,6 @@ export function Navbar() {
     window.dispatchEvent(new CustomEvent("openAskPeza"));
   };
 
-  // ⭐ Separate handlers — each checks its own limit
-  const handleAddProductClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (isAtProductLimit) {
-      e.preventDefault();
-      setShowProductUpgradeModal(true);
-    }
-  };
-
-  const handleAddServiceClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (isAtServiceLimit) {
-      e.preventDefault();
-      setShowServiceUpgradeModal(true);
-    }
-  };
-
   return (
     <>
       <header className="sticky top-0 z-50 w-full navbar-animated bg-[var(--nexora-navy)]/95 backdrop-blur-xl border-b border-white/5 shadow-sm">
@@ -191,12 +130,6 @@ export function Navbar() {
           <nav className="flex items-center gap-2 sm:gap-4">
             {isLoading ? null : user ? (
               <>
-                {canUpgrade && (
-                  <button onClick={() => setShowProductUpgradeModal(true)} className="hidden md:inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-1.5 text-xs font-bold text-white shadow-md transition-transform hover:scale-105 active:scale-95 animate-pulse">
-                    <Rocket size={14} /> Upgrade Shop
-                  </button>
-                )}
-
                 <div className="hidden items-center gap-4 md:flex">
                   <Link href="/services" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Wrench size={16} /> Services</Link>
                   <Link href="/marketplace" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShoppingBag size={16} /> Marketplace</Link>
@@ -216,17 +149,15 @@ export function Navbar() {
                     <>
                       <Link
                         href="/dashboard/provider/add-listing?type=product"
-                        onClick={handleAddProductClick}
-                        className={`flex items-center gap-1 text-sm font-medium ${isAtProductLimit ? "text-amber-400 hover:text-amber-300" : "text-gray-300 hover:text-white"}`}
+                        className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"
                       >
-                        <ShoppingBag size={16} /> Add Product{isAtProductLimit && " (Full)"}
+                        <ShoppingBag size={16} /> Add Product
                       </Link>
                       <Link
                         href="/dashboard/provider/add-listing?type=service"
-                        onClick={handleAddServiceClick}
-                        className={`flex items-center gap-1 text-sm font-medium ${isAtServiceLimit ? "text-amber-400 hover:text-amber-300" : "text-gray-300 hover:text-white"}`}
+                        className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"
                       >
-                        <Wrench size={16} /> Add Service{isAtServiceLimit && " (Full)"}
+                        <Wrench size={16} /> Add Service
                       </Link>
                       <Link href="/dashboard/provider" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Store size={16} /> My Listings</Link>
                       <Link href="/dashboard/provider/appointments" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><CalendarDays size={16} /> Appointments</Link>
@@ -334,12 +265,6 @@ export function Navbar() {
             </div>
 
             <div className="flex-1 overflow-y-auto px-4 py-4">
-              {canUpgrade && (
-                <button onClick={() => { setIsMobileMenuOpen(false); setShowProductUpgradeModal(true); }} className="mb-4 flex w-full items-center justify-between rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-3 text-sm font-bold text-white shadow-md animate-pulse">
-                  <span className="flex items-center gap-2"><Rocket size={16} /> Upgrade Shop</span><ChevronRight size={16} />
-                </button>
-              )}
-
               <span className="mb-4 inline-block rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/80">{effectiveRole === "service_provider" ? "Service Provider" : effectiveRole || "User"}</span>
 
               <nav className="space-y-1.5">
@@ -356,18 +281,8 @@ export function Navbar() {
 
                 {effectiveRole === "service_provider" && (
                   <>
-                    <DrawerLink
-                      href="/dashboard/provider/add-listing?type=product"
-                      icon={<ShoppingBag size={16} />}
-                      label={`Add Product${isAtProductLimit ? " (Full)" : ""}`}
-                      onClick={handleAddProductClick}
-                    />
-                    <DrawerLink
-                      href="/dashboard/provider/add-listing?type=service"
-                      icon={<Wrench size={16} />}
-                      label={`Add Service${isAtServiceLimit ? " (Full)" : ""}`}
-                      onClick={handleAddServiceClick}
-                    />
+                    <DrawerLink href="/dashboard/provider/add-listing?type=product" icon={<ShoppingBag size={16} />} label="Add Product" />
+                    <DrawerLink href="/dashboard/provider/add-listing?type=service" icon={<Wrench size={16} />} label="Add Service" />
                     <DrawerLink href="/dashboard/provider" icon={<Store size={16} />} label="My Listings" />
                     <DrawerLink href="/dashboard/provider/appointments" icon={<CalendarDays size={16} />} label="Appointments" />
                   </>
@@ -408,11 +323,7 @@ export function Navbar() {
       )}
 
       {user && (
-        <>
-          <PlanUpgradeModal isOpen={showProductUpgradeModal} onClose={() => setShowProductUpgradeModal(false)} currentPlan={user.plan} currentPlanExpiry={user.planExpiry} userEmail={user.email} userName={user.businessName || user.fullName || "Provider"} />
-          <ServiceUpgradeModal isOpen={showServiceUpgradeModal} onClose={() => setShowServiceUpgradeModal(false)} currentPlan={user.servicePlan} currentPlanExpiry={user.servicePlanExpiry} userEmail={user.email} userName={user.businessName || user.fullName || "Provider"} />
-          <AskPezaModal isOpen={isAskPezaOpen} onClose={() => setIsAskPezaOpen(false)} defaultQuery={askPezaQuery} />
-        </>
+        <AskPezaModal isOpen={isAskPezaOpen} onClose={() => setIsAskPezaOpen(false)} defaultQuery={askPezaQuery} />
       )}
     </>
   );

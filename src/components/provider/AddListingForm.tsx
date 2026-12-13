@@ -87,10 +87,8 @@ export function AddListingForm() {
   const { user } = useAuth();
   const userLocation = useGeolocation();
   
-  // ⭐ Cast user to safely access new provider default fields
   const u = user as any;
 
-  // ⭐ Initialize listing type from ?type= query param
   const initialType = searchParams.get("type");
   const [type, setType] = useState<ListingType>(
     initialType === "product" ? "product" : "service"
@@ -163,11 +161,9 @@ export function AddListingForm() {
     if (u.tagline && !description) setDescription(u.tagline);
     if (u.address && !location) setLocation(u.address);
     
-    // Sync map pin if not manually changed
     if (u.latitude != null && latitude === undefined) setLatitude(u.latitude);
     if (u.longitude != null && longitude === undefined) setLongitude(u.longitude);
     
-    // Sync categories if still on default
     if (u.primaryServiceCategory && serviceCategory === "barber") {
       setServiceCategory(u.primaryServiceCategory as ServiceCategory);
     }
@@ -175,7 +171,6 @@ export function AddListingForm() {
       setProductCategory(u.primaryProductCategory);
     }
     
-    // Sync payments if still on default
     if (
       u.defaultPaymentMethods?.length &&
       paymentMethods.length === 1 &&
@@ -184,7 +179,6 @@ export function AddListingForm() {
       setPaymentMethods(u.defaultPaymentMethods as PaymentMethod[]);
     }
     
-    // Sync working hours if still on default
     if (u.defaultWorkingHoursFrom && availFrom === "08:00") {
       setAvailFrom(u.defaultWorkingHoursFrom);
     }
@@ -1039,10 +1033,10 @@ export function AddListingForm() {
           <MultiImageUploader
             onUpload={(urls) => setImageUrls(urls)}
             initialImages={imageUrls}
-            maxImages={2}
+            maxImages={5}
           />
           <p className="text-[11px] text-gray-400">
-            📸 Up to 2 photos. Students can request more via WhatsApp.
+            📸 Up to 5 photos. Students can request more via WhatsApp.
           </p>
         </Section>
 

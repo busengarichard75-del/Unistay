@@ -1,3 +1,4 @@
+// src/components/home/FeaturedStrip.tsx
 "use client";
 
 import { useEffect, useState } from "react";
@@ -176,7 +177,7 @@ function ViewMoreCard() {
 }
 
 // ─── Compact service card (premium style) ───
-function CompactServiceCard({ service }: { service: Service }) {
+export function CompactServiceCard({ service }: { service: Service }) {
   const image = service.imageUrls?.[0];
   const optimized = image ? optimizeCardImage(image) : null;
   const isBoosted = isServiceBoosted(service);
@@ -185,7 +186,7 @@ function CompactServiceCard({ service }: { service: Service }) {
   const discountedPrice = getServiceDiscountedPrice(service);
 
   let priceLabel: React.ReactNode = null;
-  
+
   if (isFree) {
     priceLabel = <span className="text-emerald-600 font-extrabold text-base">FREE</span>;
   } else if (service.priceType === "from" && service.priceFrom) {
@@ -270,7 +271,7 @@ function CompactServiceCard({ service }: { service: Service }) {
 }
 
 // ─── Compact product card (premium style) ───
-function CompactProductCard({ product }: { product: Product }) {
+export function CompactProductCard({ product }: { product: Product }) {
   const image = product.imageUrls?.[0];
   const optimized = image ? optimizeCardImage(image) : null;
   const isBoosted = isProductBoosted(product);
@@ -319,7 +320,7 @@ function CompactProductCard({ product }: { product: Product }) {
         <p className="line-clamp-2 text-[13px] font-semibold leading-tight text-gray-900 group-hover:text-[var(--nexora-primary)] transition-colors">
           {product.name}
         </p>
-        
+
         <div className="mt-2">
           {hasDiscount && discountedPrice !== null ? (
             <div className="flex flex-col">

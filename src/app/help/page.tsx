@@ -1,3 +1,4 @@
+// src/app/help/page.tsx
 import Link from "next/link";
 import type { Metadata } from "next";
 import {
@@ -347,8 +348,7 @@ export default function HelpPage() {
             </ul>
 
             <Callout tone="info">
-              <strong>Listing capacity:</strong> Unlimited. Add as many
-              properties as you own.
+              <strong>Listing capacity:</strong> Unlimited and 100% free. Add as many properties as you own without any upgrade fees.
             </Callout>
           </SectionCard>
 
@@ -409,6 +409,10 @@ export default function HelpPage() {
               </li>
             </ul>
 
+            <Callout tone="info">
+              <strong>Listing capacity:</strong> Unlimited and 100% free. No upgrade plans, no limits. Add as many services as you want.
+            </Callout>
+            
             <Callout tone="tip">
               <strong>Pro tip:</strong> Services with real photos + clear pricing
               get the most WhatsApp taps. Skip the stock images.
@@ -471,6 +475,10 @@ export default function HelpPage() {
                 number after each sale.
               </li>
             </ul>
+
+            <Callout tone="info">
+              <strong>Listing capacity:</strong> Unlimited and 100% free. Add as many products as you want — no upgrade plans needed.
+            </Callout>
 
             <Callout tone="warning">
               <strong>Heads up:</strong> Peza is a discovery platform. All
@@ -549,7 +557,11 @@ export default function HelpPage() {
             subtitle="How to get noticed faster and drive more clicks."
             accent="amber"
           >
-            <p className="text-sm font-semibold text-gray-800">
+            <Callout tone="tip">
+              <strong>Free to list, paid to shine:</strong> Standard listings on Peza are 100% free and unlimited. Boosts are optional paid features if you want to stand out.
+            </Callout>
+
+            <p className="pt-2 text-sm font-semibold text-gray-800">
               ⚡ Boosts (paid visibility)
             </p>
             <ul className="list-inside list-disc space-y-2 text-sm text-gray-700">
