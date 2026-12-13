@@ -114,7 +114,7 @@ function CompactPropertyCard({ property }: { property: Property }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Reusable horizontal strip (Housing / services / marketplace / lib) */
+/* Reusable horizontal strip                                          */
 /* ------------------------------------------------------------------ */
 
 interface StripSectionProps<T> {
@@ -216,44 +216,25 @@ export function HomeClient({
 
   const isStudent = user?.role === "student";
 
-  // Client fallbacks if the server sent nothing
   useEffect(() => {
     if (initialServices.length > 0) return;
     let active = true;
-    getAllServices()
-      .then((data) => {
-        if (active) setServices(data);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+    getAllServices().then((data) => { if (active) setServices(data); }).catch(() => {});
+    return () => { active = false; };
   }, [initialServices.length]);
 
   useEffect(() => {
     if (initialProducts.length > 0) return;
     let active = true;
-    getAllProducts()
-      .then((data) => {
-        if (active) setProducts(data);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+    getAllProducts().then((data) => { if (active) setProducts(data); }).catch(() => {});
+    return () => { active = false; };
   }, [initialProducts.length]);
 
   useEffect(() => {
     if (initialLibraryEntries.length > 0) return;
     let active = true;
-    getApprovedLibraryEntries()
-      .then((data) => {
-        if (active) setLibraryEntries(data as LibraryEntry[]);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-    };
+    getApprovedLibraryEntries().then((data) => { if (active) setLibraryEntries(data as LibraryEntry[]); }).catch(() => {});
+    return () => { active = false; };
   }, [initialLibraryEntries.length]);
 
   useEffect(() => {
@@ -267,63 +248,33 @@ export function HomeClient({
     return () => window.removeEventListener("openFindModal", handleOpenModal);
   }, []);
 
-  // A missing status counts as available
   const visibleProperties = useMemo(
     () => properties.filter((p) => p.isActive !== false && !p.adminHidden),
     [properties]
   );
   const visibleServices = useMemo(
-    () =>
-      services.filter(
-        (s) => !s.adminHidden && (s.status ?? "available") === "available"
-      ),
+    () => services.filter((s) => !s.adminHidden && (s.status ?? "available") === "available"),
     [services]
   );
   const visibleProducts = useMemo(
-    () =>
-      products.filter(
-        (p) => !p.adminHidden && (p.status ?? "available") === "available"
-      ),
+    () => products.filter((p) => !p.adminHidden && (p.status ?? "available") === "available"),
     [products]
   );
 
   const filteredProperties = useMemo(
-    () =>
-      filterByQuery(
-        visibleProperties,
-        searchQuery,
-        (p) => `${p.title} ${p.location} ${p.price}`
-      ).slice(0, 10),
+    () => filterByQuery(visibleProperties, searchQuery, (p) => `${p.title} ${p.location} ${p.price}`).slice(0, 10),
     [visibleProperties, searchQuery]
   );
-
   const filteredServices = useMemo(
-    () =>
-      filterByQuery(
-        visibleServices,
-        searchQuery,
-        (s) => `${s.title} ${s.category || ""}`
-      ).slice(0, 10),
+    () => filterByQuery(visibleServices, searchQuery, (s) => `${s.title} ${s.category || ""}`).slice(0, 10),
     [visibleServices, searchQuery]
   );
-
   const filteredProducts = useMemo(
-    () =>
-      filterByQuery(
-        visibleProducts,
-        searchQuery,
-        (p) => `${p.name} ${p.category || ""}`
-      ).slice(0, 10),
+    () => filterByQuery(visibleProducts, searchQuery, (p) => `${p.name} ${p.category || ""}`).slice(0, 10),
     [visibleProducts, searchQuery]
   );
-
   const filteredLibrary = useMemo(
-    () =>
-      filterByQuery(
-        libraryEntries,
-        searchQuery,
-        (e) => `${e.title} ${e.courseCode || ""} ${e.description || ""}`
-      ).slice(0, 10),
+    () => filterByQuery(libraryEntries, searchQuery, (e) => `${e.title} ${e.courseCode || ""} ${e.description || ""}`).slice(0, 10),
     [libraryEntries, searchQuery]
   );
 
@@ -367,29 +318,7 @@ export function HomeClient({
         </div>
       )}
 
-      {/* ⭐ Housing - Now uses StripSection and CompactPropertyCard */}
-      <StripSection
-        title="Student housing near your campus"
-        subtitle="Verified rooms from K400/month"
-        href="/housing/unza"
-        seeAllLabel="See all housing"
-        emptyText={emptyMessage("rooms")}
-        items={filteredProperties}
-        getKey={(p) => p.id}
-        renderItem={(p) => <CompactPropertyCard property={p} />}
-      />
-
-      <StripSection
-        title="Services on campus"
-        subtitle="Barbers, printers, tutors — book in minutes"
-        href="/services"
-        seeAllLabel="See all services"
-        emptyText={emptyMessage("services")}
-        items={filteredServices}
-        getKey={(s) => s.id}
-        renderItem={(s) => <CompactServiceCard service={s} />}
-      />
-
+      {/* 1. Marketplace (Moved to Top) */}
       <StripSection
         title="Marketplace"
         subtitle="Buy & sell with students near you"
@@ -401,6 +330,19 @@ export function HomeClient({
         renderItem={(p) => <CompactProductCard product={p} />}
       />
 
+      {/* 2. Services */}
+      <StripSection
+        title="Services on campus"
+        subtitle="Barbers, printers, tutors — book in minutes"
+        href="/services"
+        seeAllLabel="See all services"
+        emptyText={emptyMessage("services")}
+        items={filteredServices}
+        getKey={(s) => s.id}
+        renderItem={(s) => <CompactServiceCard service={s} />}
+      />
+
+      {/* 3. Library */}
       <StripSection
         title="Free study library"
         subtitle="200+ past papers, notes & guides"
@@ -413,6 +355,18 @@ export function HomeClient({
           <LibraryCard entry={e} variant="horizontal" isSaved={false} />
         )}
         cardWidth="w-[150px] sm:w-[200px]"
+      />
+
+      {/* 4. Housing (Moved to Bottom & links to /housing) */}
+      <StripSection
+        title="Student housing near your campus"
+        subtitle="Verified rooms from K400/month"
+        href="/housing"
+        seeAllLabel="See all housing"
+        emptyText={emptyMessage("rooms")}
+        items={filteredProperties}
+        getKey={(p) => p.id}
+        renderItem={(p) => <CompactPropertyCard property={p} />}
       />
 
       <ServiceDoorwaysGrid />
