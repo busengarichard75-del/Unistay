@@ -13,7 +13,7 @@ interface HomeSearchHeroProps {
 }
 
 const CHIPS = [
-  { emoji: "🏠", label: "Housing", href: "/housing/unza" },
+  { emoji: "🏠", label: "Housing", href: "/housing" },
   { emoji: "🛠", label: "Services", href: "/services" },
   { emoji: "🛒", label: "Market", href: "/marketplace" },
   { emoji: "📚", label: "Library", href: "/library" },
@@ -67,7 +67,7 @@ export function HomeSearchHero({
     if (intent === "services") router.push(`/services?q=${q}`);
     else if (intent === "marketplace") router.push(`/marketplace?q=${q}`);
     else if (intent === "library") router.push(`/library?q=${q}`);
-    else router.push(`/housing/unza?q=${q}`);
+    else router.push(`/housing?q=${q}`);
   }, [query, router]);
 
   return (
@@ -78,8 +78,8 @@ export function HomeSearchHero({
             {greeting}
           </p>
         )}
-        
-        {/* ⭐ The changing text component is now here */}
+
+        {/* ⭐ The changing text component */}
         <h1 className="text-xl font-bold leading-tight tracking-tight text-[var(--nexora-navy)] sm:text-5xl">
           <HeroHeadline />
         </h1>
