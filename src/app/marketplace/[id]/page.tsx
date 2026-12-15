@@ -1,9 +1,9 @@
+// src/app/marketplace/[id]/page.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import dynamic from "next/dynamic";
 import { Navbar } from "@/components/navbar/Navbar";
 import { Footer } from "@/components/footer/Footer";
@@ -18,9 +18,10 @@ import { ReportButton } from "@/components/shared/ReportButton";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { RelatedListings } from "@/components/shared/RelatedListings";
 import { LoginRequiredModal } from "@/components/shared/LoginRequiredModal";
+import { ImageGallery } from "@/components/shared/ImageGallery";
 import { ProductCard } from "@/components/products/ProductCard";
 import { BuyProductModal } from "@/components/products/BuyProductModal";
-import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents"; // ⭐ GA4
+import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -79,8 +80,6 @@ export default function ProductDetailPage() {
     if (product.adminHidden) return;
     tracked.current = true;
     trackListing("product", id, "views");
-
-    // ⭐ GA4: view_listing (product)
     trackDetailView("product", id, user, { university: product.universityId });
   }, [id, product, user]);
 
@@ -147,8 +146,6 @@ export default function ProductDetailPage() {
     PRODUCT_CONDITIONS.find((c) => c.id === product.condition)?.label ||
     product.condition;
 
-  const displayPrice = isRevealed && product.lastPrice ? product.lastPrice : product.price;
-
   const handleViewMorePhotos = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!user) {
       e.preventDefault();
@@ -156,8 +153,6 @@ export default function ProductDetailPage() {
       return;
     }
     trackListing("product", product.id, "whatsappClicks");
-
-    // ⭐ GA4: whatsapp_click (product)
     trackWhatsAppClick("product", product.id, user, { university: product.universityId });
   };
 
@@ -198,43 +193,20 @@ export default function ProductDetailPage() {
           <div className="min-w-0">
             {images.length > 0 && (
               <>
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(0)}
-                  className="relative mb-3 block aspect-[4/3] w-full overflow-hidden rounded-2xl"
-                >
-                  <Image
-                    src={images[0]}
-                    alt={product.name}
-                    fill
-                    priority
-                    className="object-cover transition-transform duration-300 hover:scale-[1.02]"
-                  />
-                </button>
-
-                {images.length > 1 && (
-                  <div className="mb-3 grid grid-cols-2 gap-3">
-                    {images.slice(1, 3).map((url, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setLightboxIndex(i + 1)}
-                        className="relative aspect-[4/3] overflow-hidden rounded-xl bg-gray-100"
-                      >
-                        <Image
-                          src={url}
-                          alt={`${product.name} ${i + 2}`}
-                          fill
-                          className="object-cover transition-transform duration-300 hover:scale-[1.03]"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                )}
+                <ImageGallery
+                  images={images}
+                  alt={product.name}
+                  onImageClick={(idx) => setLightboxIndex(idx)}
+                />
 
                 {buildWhatsAppLink(product.whatsapp, "Hi") && !isSold && (
                   <a
-                    href={buildWhatsAppLink(product.whatsapp, `Hi, I saw your "${product.name}" on Peza. Can you share more photos?`) || "#"}
+                    href={
+                      buildWhatsAppLink(
+                        product.whatsapp,
+                        `Hi, I saw your "${product.name}" on Peza. Can you share more photos?`
+                      ) || "#"
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={handleViewMorePhotos}
@@ -366,9 +338,9 @@ export default function ProductDetailPage() {
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-white px-5 py-4 shadow-sm border border-gray-100">
               <span className="text-sm font-semibold text-gray-700">Share this item</span>
               <div className="flex items-center gap-3">
-                 <ShareButton targetType="product" targetTitle={product.name} />
-                 <div className="h-4 w-px bg-gray-200"></div>
-                 <ReportButton
+                <ShareButton targetType="product" targetTitle={product.name} />
+                <div className="h-4 w-px bg-gray-200"></div>
+                <ReportButton
                   targetType="product"
                   targetId={product.id}
                   targetTitle={product.name}
