@@ -1,9 +1,9 @@
+// src/app/services/[id]/page.tsx
 "use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import dynamic from "next/dynamic";
 import { Navbar } from "@/components/navbar/Navbar";
 import { Footer } from "@/components/footer/Footer";
@@ -24,9 +24,10 @@ import { ReportButton } from "@/components/shared/ReportButton";
 import { ShareButton } from "@/components/shared/ShareButton";
 import { RelatedListings } from "@/components/shared/RelatedListings";
 import { LoginRequiredModal } from "@/components/shared/LoginRequiredModal";
+import { ImageGallery } from "@/components/shared/ImageGallery";
 import { ServiceCard } from "@/components/services/ServiceCard";
 import { BookingModal } from "@/components/services/BookingModal";
-import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents"; // ⭐ Added GA4 helpers
+import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents";
 import {
   ArrowLeft,
   MapPin,
@@ -34,7 +35,6 @@ import {
   ShieldCheck,
   Clock,
   CreditCard,
-  MessageCircle,
   Globe,
   Store,
   ChevronRight,
@@ -83,8 +83,6 @@ export default function ServiceDetailPage() {
     if (!id || tracked.current || !service || service.adminHidden) return;
     tracked.current = true;
     trackListing("service", id, "views");
-    
-    // ⭐ GA4: view_listing (service)
     trackDetailView("service", id, user, { university: service.universityId });
   }, [id, service, user]);
 
@@ -175,10 +173,7 @@ export default function ServiceDetailPage() {
       return;
     }
     trackListing("service", service.id, "whatsappClicks");
-    
-    // ⭐ GA4: whatsapp_click (service)
     trackWhatsAppClick("service", service.id, user, { university: service.universityId });
-    
     setShowBookingModal(true);
   };
 
@@ -195,24 +190,20 @@ export default function ServiceDetailPage() {
           Back
         </button>
 
-        <div className={related.length > 0 ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]" : "grid grid-cols-1 gap-6"}>
+        <div
+          className={
+            related.length > 0
+              ? "grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]"
+              : "grid grid-cols-1 gap-6"
+          }
+        >
           <div className="min-w-0">
             {images.length > 0 && (
-              <>
-                <button type="button" onClick={() => setLightboxIndex(0)} className="relative mb-3 block h-56 w-full overflow-hidden rounded-2xl sm:h-72">
-                  <Image src={images[0]} alt={service.title} fill priority className="object-cover transition-transform duration-300 hover:scale-[1.02]" />
-                </button>
-
-                {images.length > 1 && (
-                  <div className="mb-3 grid grid-cols-2 gap-3">
-                    {images.slice(1, 3).map((url, i) => (
-                      <button key={i} type="button" onClick={() => setLightboxIndex(i + 1)} className="relative aspect-[4/3] overflow-hidden rounded-xl bg-gray-100">
-                        <Image src={url} alt={`${service.title} ${i + 2}`} fill className="object-cover transition-transform duration-300 hover:scale-[1.03]" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </>
+              <ImageGallery
+                images={images}
+                alt={service.title}
+                onImageClick={(idx) => setLightboxIndex(idx)}
+              />
             )}
 
             <div className="card-premium p-6 sm:p-8">
@@ -244,7 +235,9 @@ export default function ServiceDetailPage() {
                       <span className="text-4xl font-extrabold text-emerald-600">🎁 FREE</span>
                     </div>
                   ) : priceLabel ? (
-                    <p className="mt-4 text-4xl font-extrabold text-red-600 tracking-tight">{priceLabel}</p>
+                    <p className="mt-4 text-4xl font-extrabold text-red-600 tracking-tight">
+                      {priceLabel}
+                    </p>
                   ) : null}
 
                   <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -264,15 +257,22 @@ export default function ServiceDetailPage() {
                     <MapPin size={14} className="shrink-0" />
                     {service.location}
                   </p>
-                  <p className="mt-1 text-xs text-gray-400">{getUniversityFullName(service.universityId)}</p>
+                  <p className="mt-1 text-xs text-gray-400">
+                    {getUniversityFullName(service.universityId)}
+                  </p>
                 </div>
 
                 {isInactive && (
-                  <span className="rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold text-gray-600">Currently unavailable</span>
+                  <span className="rounded-full bg-gray-100 px-4 py-1.5 text-sm font-semibold text-gray-600">
+                    Currently unavailable
+                  </span>
                 )}
               </div>
 
-              {(availDaysLabel || availHoursLabel || availModeLabel || (!isFree && (service.paymentMethods?.length ?? 0) > 0)) && (
+              {(availDaysLabel ||
+                availHoursLabel ||
+                availModeLabel ||
+                (!isFree && (service.paymentMethods?.length ?? 0) > 0)) && (
                 <div className="mt-6 flex flex-wrap items-center gap-2 border-t border-gray-100 pt-5">
                   {(availDaysLabel || availHoursLabel) && (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
@@ -281,13 +281,19 @@ export default function ServiceDetailPage() {
                     </span>
                   )}
                   {availModeLabel && (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-3 py-1.5 text-xs text-gray-700">{availModeLabel}</span>
-                  )}
-                  {!isFree && service.paymentMethods?.map((m) => (
-                    <span key={m} className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
-                      <CreditCard size={12} /> {PAYMENT_METHOD_LABELS[m]}
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-3 py-1.5 text-xs text-gray-700">
+                      {availModeLabel}
                     </span>
-                  ))}
+                  )}
+                  {!isFree &&
+                    service.paymentMethods?.map((m) => (
+                      <span
+                        key={m}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-gray-50 px-3 py-1.5 text-xs text-gray-700"
+                      >
+                        <CreditCard size={12} /> {PAYMENT_METHOD_LABELS[m]}
+                      </span>
+                    ))}
                 </div>
               )}
 
@@ -301,13 +307,18 @@ export default function ServiceDetailPage() {
               </div>
 
               <div className="mt-5 flex items-center gap-3 rounded-xl border border-gray-100 bg-gray-50/60 px-4 py-3 transition-colors hover:border-[var(--nexora-primary)]/40 hover:bg-blue-50/40">
-                <Link href={`/provider/${service.ownerId}`} className="group flex min-w-0 flex-1 items-center gap-3">
+                <Link
+                  href={`/provider/${service.ownerId}`}
+                  className="group flex min-w-0 flex-1 items-center gap-3"
+                >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--nexora-navy)] text-white">
                     <Store size={16} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-xs text-gray-500">Sold by</p>
-                    <p className="truncate text-sm font-semibold text-[var(--nexora-navy)] group-hover:underline">View provider profile</p>
+                    <p className="truncate text-sm font-semibold text-[var(--nexora-navy)] group-hover:underline">
+                      View provider profile
+                    </p>
                   </div>
                   <ChevronRight size={16} className="shrink-0 text-gray-400" />
                 </Link>
@@ -317,33 +328,67 @@ export default function ServiceDetailPage() {
             <div className="mt-4 flex items-center justify-between rounded-2xl bg-white px-5 py-4 shadow-sm border border-gray-100">
               <span className="text-sm font-semibold text-gray-700">Share this service</span>
               <div className="flex items-center gap-3">
-                 <ShareButton targetType="service" targetTitle={service.title} />
-                 <div className="h-4 w-px bg-gray-200"></div>
-                 <ReportButton targetType="service" targetId={service.id} targetTitle={service.title} targetOwnerId={service.ownerId} />
+                <ShareButton targetType="service" targetTitle={service.title} />
+                <div className="h-4 w-px bg-gray-200"></div>
+                <ReportButton
+                  targetType="service"
+                  targetId={service.id}
+                  targetTitle={service.title}
+                  targetOwnerId={service.ownerId}
+                />
               </div>
             </div>
 
             <div className="card-premium mt-4 p-6">
-              <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-400">About this service</h2>
-              <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700">{service.description}</p>
+              <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-gray-400">
+                About this service
+              </h2>
+              <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700">
+                {service.description}
+              </p>
             </div>
           </div>
 
           {related.length > 0 && (
-            <RelatedListings title={`More ${cat?.label || "services"}`} subtitle={`near ${getUniversityShortLabel(service.universityId)}`} count={related.length} seeAllHref={`/services?cat=${service.category}`} seeAllLabel="See all" icon={<Sparkles size={16} />}>
-              {related.map((s) => <ServiceCard key={s.id} service={s} />)}
+            <RelatedListings
+              title={`More ${cat?.label || "services"}`}
+              subtitle={`near ${getUniversityShortLabel(service.universityId)}`}
+              count={related.length}
+              seeAllHref={`/services?cat=${service.category}`}
+              seeAllLabel="See all"
+              icon={<Sparkles size={16} />}
+            >
+              {related.map((s) => (
+                <ServiceCard key={s.id} service={s} />
+              ))}
             </RelatedListings>
           )}
         </div>
       </div>
 
       {lightboxIndex !== null && (
-        <ImageLightbox images={images} initialIndex={lightboxIndex} isOpen={lightboxIndex !== null} onClose={() => setLightboxIndex(null)} alt={service.title} />
+        <ImageLightbox
+          images={images}
+          initialIndex={lightboxIndex}
+          isOpen={lightboxIndex !== null}
+          onClose={() => setLightboxIndex(null)}
+          alt={service.title}
+        />
       )}
 
-      <LoginRequiredModal isOpen={showLoginModal} onClose={() => setShowLoginModal(false)} title="Sign in to contact" subtitle="Create a free Peza account to book this service." />
+      <LoginRequiredModal
+        isOpen={showLoginModal}
+        onClose={() => setShowLoginModal(false)}
+        title="Sign in to contact"
+        subtitle="Create a free Peza account to book this service."
+      />
 
-      <BookingModal isOpen={showBookingModal} onClose={() => setShowBookingModal(false)} service={service} user={user} />
+      <BookingModal
+        isOpen={showBookingModal}
+        onClose={() => setShowBookingModal(false)}
+        service={service}
+        user={user}
+      />
 
       <Footer />
     </main>

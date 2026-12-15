@@ -1,6 +1,7 @@
+// src/components/property/PropertyDetailClient.tsx
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { notFound } from "next/navigation";
@@ -23,10 +24,10 @@ import {
   updateProperty,
   getPropertiesByUniversity,
 } from "@/services/propertyService";
-import { getBookingsByStudent } from "@/services/bookingService";
-import { addBooking } from "@/services/bookingService";
+import { getBookingsByStudent, addBooking } from "@/services/bookingService";
 import { BookingAuthPrompt } from "@/components/property/BookingAuthPrompt";
 import { BookingConfirmationModal } from "@/components/property/BookingConfirmationModal";
+import { ImageGallery } from "@/components/shared/ImageGallery";
 import { ImageLightbox } from "@/components/shared/ImageLightbox";
 import { RelatedListings } from "@/components/shared/RelatedListings";
 import { PropertyCard } from "@/components/property/PropertyCard";
@@ -37,9 +38,9 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 import { sendPushNotification } from "@/lib/sendPushNotification";
 import { createNotification } from "@/services/notificationService";
 import { getUniversityShortLabel } from "@/lib/universityLabels";
-import { trackDetailView, trackEvent } from "@/lib/analyticsEvents"; // ⭐ GA4
-import { hasViewedThisSession } from "@/lib/viewDedup"; // ⭐ Session dedup
-import { useRef } from "react";
+import { optimizeCardImage } from "@/lib/imageUrl";
+import { trackDetailView, trackEvent } from "@/lib/analyticsEvents";
+import { hasViewedThisSession } from "@/lib/viewDedup";
 
 const PropertyMap = dynamic(
   () => import("@/components/map/PropertyMap").then((mod) => mod.PropertyMap),
@@ -60,18 +61,13 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
   const [showAuthPrompt, setShowAuthPrompt] = useState(false);
   const [bookingMessage, setBookingMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedBedId, setSubmittedBedId] = useState<string | null>(null);
   const [userBookings, setUserBookings] = useState<Booking[]>([]);
 
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [pendingBed, setPendingBed] = useState<{ id: string; type: string } | null>(null);
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-
-  // ─── Related listings (Pinterest sidebar) ───
   const [related, setRelated] = useState<Property[]>([]);
-
-  // ⭐ GA4: track view_listing once per mount
   const tracked = useRef(false);
 
   useEffect(() => {
@@ -91,11 +87,9 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
   useEffect(() => {
     if (!property || tracked.current) return;
     tracked.current = true;
-    // ⭐ GA4: view_listing (property)
     trackDetailView("property", property.id, user, { university: property.universityId });
   }, [property, user]);
 
-  // Fetch related properties once the main property is loaded
   useEffect(() => {
     if (!property || !property.universityId) return;
     let active = true;
@@ -119,9 +113,7 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
 
   useEffect(() => {
     if (property && !isFetching) {
-      // ⭐ Session-scoped dedup — count once per visitor per session
       if (hasViewedThisSession("property", property.id)) return;
-
       const incrementViews = async () => {
         try {
           await updateProperty(property.id, {
@@ -226,7 +218,6 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
         createdAt: Date.now(),
       });
 
-      // ⭐ GA4: booking_request
       trackEvent({
         action: "booking_request",
         targetId: property.id,
@@ -292,11 +283,12 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
     setPendingBed(null);
   }
 
-  const images = property.imageUrls?.length
+  const rawImages = property.imageUrls?.length
     ? property.imageUrls
     : property.imageUrl
     ? [property.imageUrl]
     : [];
+  const images = rawImages.map((u) => optimizeCardImage(u));
 
   const hasCoordinates =
     property.latitude !== undefined && property.longitude !== undefined;
@@ -326,9 +318,7 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
   const uniLabel = property.universityId
     ? getUniversityShortLabel(property.universityId)
     : undefined;
-  const relatedTitle = uniLabel
-    ? `More near ${uniLabel}`
-    : "More nearby";
+  const relatedTitle = uniLabel ? `More near ${uniLabel}` : "More nearby";
   const relatedSeeAllHref = property.universityId
     ? `/?uni=${property.universityId}`
     : "/";
@@ -352,53 +342,13 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
           }
         >
           <div className="min-w-0">
+            {/* ⭐ Image gallery: main viewer + thumbnail strip + lightbox */}
             {images.length > 0 && (
-              <div className="mb-6">
-                {images.length === 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIndex(0)}
-                    className="block w-full overflow-hidden rounded-xl"
-                  >
-                    <img
-                      src={images[0]}
-                      alt={property.title}
-                      className="h-40 w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
-                    />
-                  </button>
-                ) : (
-                  <div
-                    className={`grid gap-2 ${
-                      images.length === 2 ? "grid-cols-2" : "grid-cols-3"
-                    }`}
-                  >
-                    {images.map((url, index) => (
-                      <button
-                        key={index}
-                        type="button"
-                        onClick={() => setLightboxIndex(index)}
-                        className="relative overflow-hidden rounded-xl"
-                      >
-                        <img
-                          src={url}
-                          alt={`${property.title} - ${index + 1}`}
-                          className="h-40 w-full object-cover transition-transform duration-300 hover:scale-[1.03]"
-                        />
-                        {index === 0 && (
-                          <span className="pointer-events-none absolute bottom-2 left-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
-                            Main
-                          </span>
-                        )}
-                        {index === images.length - 1 && images.length > 1 && (
-                          <span className="pointer-events-none absolute bottom-2 right-2 rounded bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white">
-                            +{images.length - 1}
-                          </span>
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
+              <ImageGallery
+                images={images}
+                alt={property.title}
+                onImageClick={(idx) => setLightboxIndex(idx)}
+              />
             )}
 
             <div className="card-premium p-6">
