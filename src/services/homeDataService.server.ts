@@ -1,20 +1,21 @@
 // src/services/homeDataService.server.ts
 //
-// Server-only data fetcher for the redesigned homepage.
-// Uses firebase-admin (via @/lib/firebase-admin) — never the client SDK.
+// Server-only data fetcher for the homepage.
+// Uses firebase-admin — never the client SDK.
 // Fails gracefully: any error returns empty arrays instead of throwing.
 //
-// Additive only — nothing imports this yet. Wire it into page.tsx
-// in a later step, deploy to preview first, verify, then promote.
+// Listings are shuffled on a 60-second cadence via seededShuffleById.
+// Each ISR regeneration (revalidate = 60) picks a new seed, so different
+// listings rotate to the front over time — giving every listing a chance.
 
 import { db } from "@/lib/firebase-admin";
+import { seededShuffleById } from "@/lib/seededShuffle";
 import type { Property } from "@/types/property";
 import type { Service } from "@/types/service";
 import type { Product } from "@/types/product";
 import type { LibraryEntryPublic } from "@/types/library";
 import type { Article } from "@/types/article";
 
-// Runtime guard — prevents accidental client-side import
 if (typeof window !== "undefined") {
   throw new Error(
     "[homeDataService.server] This module must only be imported from a server component."
@@ -37,11 +38,6 @@ const EMPTY: HomeData = {
   articles: [],
 };
 
-/**
- * Fetches everything the redesigned homepage needs, in one shot.
- * All queries use firebase-admin so they run safely during SSR/ISR.
- * Any failure returns empty arrays — never throws.
- */
 export async function getHomePageData(): Promise<HomeData> {
   try {
     const [propSnap, svcSnap, prodSnap, libSnap, artSnap] = await Promise.all([
@@ -78,30 +74,46 @@ export async function getHomePageData(): Promise<HomeData> {
     const sortByCreatedDesc = <T extends { createdAt?: number }>(items: T[]): T[] =>
       items.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-    const properties = sortByCreatedDesc(
-      filterHidden(
-        propSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Property))
-      ).filter((p) => p.isActive !== false)
+    // ⭐ Minute-based seed: new shuffle every 60 seconds
+    const minuteSeed = Math.floor(Date.now() / 60000);
+
+    const properties = seededShuffleById(
+      sortByCreatedDesc(
+        filterHidden(
+          propSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Property))
+        ).filter((p) => p.isActive !== false)
+      ),
+      `home-props-${minuteSeed}`
     );
 
-    const services = sortByCreatedDesc(
-      filterHidden(
-        svcSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Service))
-      )
+    const services = seededShuffleById(
+      sortByCreatedDesc(
+        filterHidden(
+          svcSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Service))
+        )
+      ),
+      `home-services-${minuteSeed}`
     );
 
-    const products = sortByCreatedDesc(
-      filterHidden(
-        prodSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Product))
-      )
+    const products = seededShuffleById(
+      sortByCreatedDesc(
+        filterHidden(
+          prodSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Product))
+        )
+      ),
+      `home-products-${minuteSeed}`
     );
 
-    const libraryEntries = sortByCreatedDesc(
-      filterHidden(
-        libSnap.docs.map((d) => ({ id: d.id, ...d.data() } as LibraryEntryPublic))
-      )
+    const libraryEntries = seededShuffleById(
+      sortByCreatedDesc(
+        filterHidden(
+          libSnap.docs.map((d) => ({ id: d.id, ...d.data() } as LibraryEntryPublic))
+        )
+      ),
+      `home-library-${minuteSeed}`
     );
 
+    // Articles stay newest-first — editorial, no shuffle
     const articles = sortByCreatedDesc(
       artSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Article))
     );
