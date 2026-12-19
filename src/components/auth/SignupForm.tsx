@@ -1,8 +1,13 @@
+// src/components/auth/SignupForm.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import {
+  createUserWithEmailAndPassword,
+  updateProfile,
+  deleteUser,
+} from "firebase/auth";
 import { doc, setDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import {
@@ -23,6 +28,28 @@ import { toast } from "sonner";
 import { universities } from "@/data/universities";
 import { trackEvent } from "@/lib/analyticsEvents";
 
+function friendlySignupError(err: any): string {
+  const code = err?.code || "";
+  switch (code) {
+    case "auth/email-already-in-use":
+      return "This email is already registered. Try logging in instead, or use a different email.";
+    case "auth/invalid-email":
+      return "That email address doesn't look valid. Please check it.";
+    case "auth/weak-password":
+      return "Password must be at least 6 characters.";
+    case "auth/operation-not-allowed":
+      return "Email sign-up is currently unavailable. Please contact support at +260 771 319 817.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a minute and try again.";
+    case "permission-denied":
+      return "We couldn't finish setting up your account. Please contact support at +260 771 319 817.";
+    case "auth/network-request-failed":
+      return "Network error. Check your internet connection and try again.";
+    default:
+      return err?.message || "Something went wrong. Please try again.";
+  }
+}
+
 export default function SignupForm() {
   const router = useRouter();
 
@@ -37,11 +64,19 @@ export default function SignupForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
 
+  // ⭐ Synchronous guard against double-submission
+  const isSubmittingRef = useRef(false);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
 
+    // ⭐ Stop double-submit — even if handler fires twice in the same tick
+    if (isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
+
     if (!fullName.trim() || !email.trim() || !password.trim() || !phone.trim()) {
       toast.error("Please fill in all required fields.");
+      isSubmittingRef.current = false;
       return;
     }
 
@@ -51,45 +86,63 @@ export default function SignupForm() {
           ? "Please select your university."
           : "Please select the university your listings are near."
       );
+      isSubmittingRef.current = false;
       return;
     }
 
     if (role === "student" && !studentNumber.trim()) {
       toast.error("Please enter your Student ID.");
+      isSubmittingRef.current = false;
       return;
     }
 
     if (!acceptedTerms) {
       toast.error("Please accept the Terms of Service and Privacy Policy to continue.");
+      isSubmittingRef.current = false;
       return;
     }
 
     setIsLoading(true);
 
+    // ⭐ Debug log — watch console to see if this fires ONCE or TWICE
+    console.log("🔍 Creating account for:", email, "at", Date.now());
+
     try {
+      // Step 1: create the Firebase Auth account
       const userCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      await updateProfile(user, { displayName: fullName });
+      // Step 2: write the Firestore profile. If this fails, roll back.
+      try {
+        await updateProfile(user, { displayName: fullName });
 
-      const userData: any = {
-        fullName,
-        email,
-        phone,
-        role,
-        university,
-        createdAt: Date.now(),
-        hasAcceptedTerms: true,
-        acceptedTermsAt: Date.now(),
-      };
+        const userData: any = {
+          fullName,
+          email,
+          phone,
+          role,
+          university,
+          createdAt: Date.now(),
+          hasAcceptedTerms: true,
+          acceptedTermsAt: Date.now(),
+        };
 
-      if (role === "student") {
-        userData.studentNumber = studentNumber.trim();
+        if (role === "student") {
+          userData.studentNumber = studentNumber.trim();
+        }
+
+        await setDoc(doc(db, "users", user.uid), userData);
+      } catch (profileErr) {
+        // ⭐ Rollback: delete the auth account so no orphan is left behind
+        try {
+          await deleteUser(user);
+        } catch {
+          // If deleteUser also fails, the user can still contact support
+        }
+        throw profileErr;
       }
 
-      await setDoc(doc(db, "users", user.uid), userData);
-
-      // ⭐ GA4: sign_up event
+      // Step 3: analytics
       trackEvent({
         action: "user_signup",
         meta: { method: "email", role },
@@ -98,22 +151,16 @@ export default function SignupForm() {
       toast.success("Account created successfully!");
       router.push(role === "landlord" ? "/dashboard/landlord" : "/");
     } catch (error: any) {
-      console.error("Signup error:", error);
-      if (error.code === "auth/email-already-in-use") {
-        toast.error("This email is already registered.");
-      } else if (error.code === "auth/weak-password") {
-        toast.error("Password should be at least 6 characters.");
-      } else {
-        toast.error("Something went wrong. Please try again.");
-      }
+      console.error("Signup error:", error?.code, error?.message);
+      toast.error(friendlySignupError(error));
     } finally {
       setIsLoading(false);
+      isSubmittingRef.current = false;
     }
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      {/* ─── Role selector ─── */}
       <div>
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
           I am joining as
@@ -136,7 +183,6 @@ export default function SignupForm() {
         </div>
       </div>
 
-      {/* ─── Account details ─── */}
       <div className="space-y-3">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
           Your details
@@ -170,7 +216,6 @@ export default function SignupForm() {
         />
       </div>
 
-      {/* ─── University & student info ─── */}
       <div className="space-y-3">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
           {role === "student" ? "Campus" : "Location"}
@@ -214,7 +259,6 @@ export default function SignupForm() {
         )}
       </div>
 
-      {/* ─── Password ─── */}
       <div className="space-y-3">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
           Security
@@ -243,7 +287,6 @@ export default function SignupForm() {
         </div>
       </div>
 
-      {/* ─── Terms & Privacy ─── */}
       <label
         className={`flex items-start gap-3 rounded-xl border p-3.5 cursor-pointer transition-all ${
           acceptedTerms
@@ -259,7 +302,7 @@ export default function SignupForm() {
           className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-[var(--nexora-primary)] focus:ring-[var(--nexora-primary)]"
         />
         <span className="text-xs leading-relaxed text-gray-600">
-          I agree to Peza's{" "}
+          I agree to Peza&apos;s{" "}
           <a
             href="/legal"
             target="_blank"
@@ -284,7 +327,6 @@ export default function SignupForm() {
         </span>
       </label>
 
-      {/* ─── Submit ─── */}
       <button
         type="submit"
         disabled={isLoading || !acceptedTerms}
@@ -300,7 +342,6 @@ export default function SignupForm() {
         )}
       </button>
 
-      {/* ─── Trust footer ─── */}
       <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
         <ShieldCheck size={12} className="text-[var(--nexora-primary)]" />
         <span>Your data is safe. We never share your details.</span>
@@ -319,10 +360,6 @@ export default function SignupForm() {
     </form>
   );
 }
-
-/* ──────────────────────────────────────────────── */
-/* Sub-components                                  */
-/* ──────────────────────────────────────────────── */
 
 function RoleCard({
   active,

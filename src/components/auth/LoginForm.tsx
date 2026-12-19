@@ -1,10 +1,34 @@
+// src/components/auth/LoginForm.tsx
 "use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "@/lib/firebase";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { doc, getDoc } from "firebase/firestore";
+import { auth, db } from "@/lib/firebase";
 import { Mail, Lock, Eye, EyeOff, ShieldCheck, AlertCircle } from "lucide-react";
+
+function friendlyAuthError(err: any): string {
+  const code = err?.code || "";
+  switch (code) {
+    case "auth/invalid-email":
+      return "That email address doesn't look valid. Please check it.";
+    case "auth/user-disabled":
+      return "This account has been disabled. Please contact support.";
+    case "auth/user-not-found":
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+      return "Wrong email or password. Please check and try again.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a minute and try again.";
+    case "auth/network-request-failed":
+      return "Network error. Check your internet connection and try again.";
+    case "permission-denied":
+      return "Your account isn't fully set up. Please sign up again or contact support.";
+    default:
+      return err?.message || "Something went wrong. Please try again.";
+  }
+}
 
 export function LoginForm() {
   const router = useRouter();
@@ -17,6 +41,7 @@ export function LoginForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (isSubmitting) return;
 
     setError("");
     setIsSubmitting(true);
@@ -28,14 +53,27 @@ export function LoginForm() {
     }
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const credential = await signInWithEmailAndPassword(auth, email, password);
+      const uid = credential.user.uid;
+
+      // ⭐ Verify the Firestore profile exists before redirecting.
+      // Catches orphaned auth accounts (created but profile write failed).
+      try {
+        const profileSnap = await getDoc(doc(db, "users", uid));
+        if (!profileSnap.exists()) {
+          await signOut(auth);
+          setError(
+            "Your account isn't fully set up yet. Please try signing up again, or contact support at +260 771 319 817."
+          );
+          return;
+        }
+      } catch (checkErr) {
+        // If the profile check itself fails (transient), still allow login.
+      }
+
       router.push("/");
     } catch (err) {
-      if (err instanceof Error) {
-        setError(err.message);
-      } else {
-        setError("Something went wrong. Please try again.");
-      }
+      setError(friendlyAuthError(err));
     } finally {
       setIsSubmitting(false);
     }
@@ -43,7 +81,6 @@ export function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {/* ─── Error banner ─── */}
       {error && (
         <div className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 p-3">
           <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-500" />
@@ -51,7 +88,6 @@ export function LoginForm() {
         </div>
       )}
 
-      {/* ─── Account fields ─── */}
       <div className="space-y-3">
         <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-400">
           Your account
@@ -95,7 +131,6 @@ export function LoginForm() {
           </button>
         </div>
 
-        {/* ─── Forgot password link ─── */}
         <div className="flex justify-end">
           <button
             type="button"
@@ -107,7 +142,6 @@ export function LoginForm() {
         </div>
       </div>
 
-      {/* ─── Submit ─── */}
       <button
         type="submit"
         disabled={isSubmitting}
@@ -123,7 +157,6 @@ export function LoginForm() {
         )}
       </button>
 
-      {/* ─── Trust footer ─── */}
       <div className="flex items-center justify-center gap-1.5 text-[11px] text-gray-400">
         <ShieldCheck size={12} className="text-[var(--nexora-primary)]" />
         <span>Your data is safe. We never share your details.</span>

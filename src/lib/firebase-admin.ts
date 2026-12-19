@@ -14,19 +14,37 @@ function getAdminApp(): App {
   if (!projectId || !clientEmail || !privateKey) {
     throw new Error(
       `Firebase Admin environment variables are missing:\n` +
-      `FIREBASE_PROJECT_ID: ${projectId ? "✅" : "❌"}\n` +
-      `FIREBASE_CLIENT_EMAIL: ${clientEmail ? "✅" : "❌"}\n` +
-      `FIREBASE_PRIVATE_KEY: ${privateKey ? "✅" : "❌"}\n\n` +
-      `Please add these variables to your .env.local file.`
+        `FIREBASE_PROJECT_ID: ${projectId ? "✅" : "❌"}\n` +
+        `FIREBASE_CLIENT_EMAIL: ${clientEmail ? "✅" : "❌"}\n` +
+        `FIREBASE_PRIVATE_KEY: ${privateKey ? "✅" : "❌"}\n\n` +
+        `Please add these variables to your .env.local file.`
     );
   }
 
   if (getApps().length === 0) {
-    return initializeApp({
+    const app = initializeApp({
       credential: cert({ projectId, clientEmail, privateKey }),
       projectId,
     });
+
+    // ⭐ Force REST/HTTPS transport instead of gRPC.
+    //
+    // gRPC has its own DNS resolver (separate from the OS resolver) that
+    // fails in some networks/VPNs/ISPs with:
+    //   "14 UNAVAILABLE: Name resolution failed for target dns:firestore.googleapis.com:443"
+    //
+    // REST uses Node's native HTTP stack (standard OS DNS) — more reliable.
+    // Must be called once, before any reads/writes. Wrapped in try/catch so
+    // it's safe if settings were already applied by another code path.
+    try {
+      getFirestore(app).settings({ preferRest: true });
+    } catch {
+      // Already configured or not supported on this runtime — safe to ignore.
+    }
+
+    return app;
   }
+
   return getApp();
 }
 
