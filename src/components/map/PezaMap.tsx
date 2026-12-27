@@ -185,7 +185,10 @@ export function PezaMap({
   }, [visible, defaultCenter]);
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-gray-200 shadow-sm" style={{ height }}>
+    <div
+      className="relative isolate z-0 overflow-hidden rounded-2xl border border-gray-200 shadow-sm"
+      style={{ height }}
+    >
       {/* ⭐ Google-Maps-style permanent label for provider pins */}
       <style>{`
         .provider-label {

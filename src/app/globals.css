@@ -401,4 +401,9 @@
   .shimmer::after {
     animation: none;
   }
+  /* Keep Leaflet maps below navbar & drawers */
+.leaflet-container {
+  z-index: 0;
+  isolation: isolate;
+}
 }
