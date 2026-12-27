@@ -41,6 +41,7 @@ import {
   Package,
   Gift,
   Handshake,
+  Star,
 } from "lucide-react";
 
 const PropertyMap = dynamic(
@@ -78,6 +79,11 @@ export function EditListingForm({ type, initialService, initialProduct }: EditLi
   const [imageUrls, setImageUrls] = useState<string[]>(listing?.imageUrls || []);
   const [latitude, setLatitude] = useState<number | undefined>(listing?.latitude);
   const [longitude, setLongitude] = useState<number | undefined>(listing?.longitude);
+
+  // ⭐ Reviews toggle — read from listing, default ON if missing
+  const [ratingsEnabled, setRatingsEnabled] = useState<boolean>(
+    listing?.ratingsEnabled !== false
+  );
 
   // ── Service State ──
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory>(
@@ -227,6 +233,7 @@ export function EditListingForm({ type, initialService, initialProduct }: EditLi
         universityId,
         whatsapp: whatsapp.trim(),
         updatedAt: now,
+        ratingsEnabled, // ⭐ NEW — flows into both service & product payloads
       };
 
       if (showMapPicker && latitude !== undefined && longitude !== undefined) {
@@ -739,8 +746,44 @@ export function EditListingForm({ type, initialService, initialProduct }: EditLi
         <MultiImageUploader
           onUpload={(urls) => setImageUrls(urls)}
           initialImages={imageUrls}
-          maxImages={2}
+          maxImages={5}
         />
+      </Section>
+
+      {/* ─── Reviews & Ratings ─── */}
+      <Section icon={<Star size={16} />} title="Reviews & Ratings">
+        <label
+          className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition-all ${
+            ratingsEnabled
+              ? "border-amber-300 bg-amber-50/60"
+              : "border-gray-100 bg-white hover:border-gray-200"
+          }`}
+        >
+          <input
+            type="checkbox"
+            checked={ratingsEnabled}
+            onChange={(e) => setRatingsEnabled(e.target.checked)}
+            disabled={isSubmitting}
+            className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-900">
+              <Star
+                size={14}
+                className={
+                  ratingsEnabled
+                    ? "text-amber-500 fill-amber-500"
+                    : "text-gray-400"
+                }
+              />
+              Allow students to review this listing
+            </p>
+            <p className="mt-0.5 text-xs text-gray-500 leading-relaxed">
+              When enabled, students can leave star ratings and comments. You
+              can toggle this off if you&apos;d prefer no reviews on this listing.
+            </p>
+          </div>
+        </label>
       </Section>
 
       {error && (

@@ -1,3 +1,4 @@
+// src/app/admin/page.tsx
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -54,6 +55,7 @@ import { LibraryTab } from "@/components/admin/tabs/LibraryTab";
 import { UpgradesTab } from "@/components/admin/tabs/UpgradesTab";
 import { ArticlesTab } from "@/components/admin/tabs/ArticlesTab";
 import { AskPezaTab } from "@/components/admin/tabs/AskPezaTab";
+import { ReviewsTab } from "@/components/admin/tabs/ReviewsTab";
 import type { DirectoryUser, UnansweredQuestion, AdminStats } from "@/components/admin/types";
 import { verifyAdminPassword, hasRealPassword } from "@/services/adminGateService";
 import { ChangeAdminPasswordModal } from "@/components/admin/ChangeAdminPasswordModal";
@@ -75,7 +77,7 @@ type MiniTabId =
   | "shop" | "products" | "services" | "library"
   | "comms" | "upgrades" | "tools" | "security" | "articles" | "ask-peza"
   | "overview" | "traffic" | "revenue"
-  | "users" | "reports";
+  | "users" | "reports" | "reviews";
 
 const BIG_TABS: {
   id: BigTabId;
@@ -124,6 +126,7 @@ const BIG_TABS: {
     mini: [
       { id: "users", label: "Users" },
       { id: "reports", label: "Reports" },
+      { id: "reviews", label: "Reviews" },
     ],
   },
 ];
@@ -445,16 +448,13 @@ export default function AdminPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isLoading, router, isPinVerified, analyticsRange]);
 
-  // ⭐ Realtime auto-poll — refreshes every 60s when Traffic tab is active
   useEffect(() => {
     if (!isPinVerified) return;
     if (activeBigTab !== "stats") return;
     if (currentMiniTab !== "traffic") return;
 
-    // Fetch immediately when tab becomes active
     fetchRealtime();
 
-    // Then poll every 60s (only when tab is visible)
     const interval = setInterval(() => {
       if (document.visibilityState === "visible") {
         fetchRealtime();
@@ -1300,6 +1300,7 @@ export default function AdminPage() {
           busyReportId={busyReportId} onTakeDown={handleTakeDownReport} onDismiss={handleDismissReport}
         />
       );
+      if (currentMiniTab === "reviews") return <ReviewsTab adminEmail={adminCtx.adminEmail} />;
     }
     return null;
   };

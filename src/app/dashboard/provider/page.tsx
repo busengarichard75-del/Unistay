@@ -16,9 +16,9 @@ import { BoostListingModal } from "@/components/provider/BoostListingModal";
 import { ShareMyShopCard } from "@/components/provider/ShareMyShopCard";
 import { toast } from "sonner";
 import {
-  Eye, MessageCircle, Package, Plus, Store, Wrench, ShoppingBag,
+  Eye, MessageCircle, Package, Store, Wrench, ShoppingBag,
   Trash2, Flame, Pencil, Zap, ChevronRight,
-  Clock, CalendarDays, ShieldCheck,
+  CalendarDays, ShieldCheck, Star,
 } from "lucide-react";
 
 function formatDiscountRemaining(expiresAt: number, now: number): string {
@@ -101,6 +101,26 @@ export default function ProviderDashboardPage() {
     } catch { toast.error("Failed to update status."); } finally { setBusyId(null); }
   }
 
+  // ⭐ NEW: ratings toggle
+  async function handleToggleRatings(kind: "service" | "product", id: string, current: boolean) {
+    setBusyId(id);
+    try {
+      const next = !current;
+      if (kind === "service") {
+        await updateService(id, { ratingsEnabled: next, updatedAt: Date.now() });
+        setServices((prev) => prev.map((x) => (x.id === id ? { ...x, ratingsEnabled: next } : x)));
+      } else {
+        await updateProduct(id, { ratingsEnabled: next, updatedAt: Date.now() });
+        setProducts((prev) => prev.map((x) => (x.id === id ? { ...x, ratingsEnabled: next } : x)));
+      }
+      toast.success(next ? "Reviews enabled for this listing" : "Reviews hidden for this listing");
+    } catch {
+      toast.error("Failed to update ratings setting");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   async function handleBoostConfirm(duration: BoostDuration, amount: number) {
     if (!boostTarget) return;
     try {
@@ -132,143 +152,247 @@ export default function ProviderDashboardPage() {
   const isVerified = (user.verificationStatus || "approved") === "approved";
 
   return (
-    <main className="min-h-screen bg-[var(--nexora-surface)] py-6">
-      <div className="container-medium">
-        <div className="mb-4"><BackButton /></div>
+    <main className="min-h-screen bg-[var(--nexora-surface)] pb-16">
+      <div className="mx-auto w-full max-w-5xl px-3 pt-3 sm:px-4 sm:pt-6">
+        <div className="mb-3">
+          <BackButton />
+        </div>
 
-        {/* ─────── PREMIUM WELCOME CARD ─────── */}
-        <div className="relative overflow-hidden rounded-2xl p-6 text-white bg-gradient-to-br from-[var(--nexora-navy)] via-slate-900 to-slate-800 shadow-lg">
+        {/* ─── WELCOME CARD ─── */}
+        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[var(--nexora-navy)] via-slate-900 to-slate-800 p-4 text-white shadow-lg sm:p-6">
           <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-blue-400/20 blur-3xl" />
-          <div className="relative z-10 flex items-start justify-between gap-3">
+          <div className="relative z-10 flex items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
-              <p className="text-xs uppercase tracking-wider text-gray-400">Welcome back</p>
-              <h1 className="mt-1 text-2xl font-extrabold truncate">{displayName}</h1>
-              <p className="mt-1 text-xs text-gray-300">{providerLabel} · {uniName}</p>
+              <p className="text-[10px] uppercase tracking-wider text-gray-400 sm:text-xs">Welcome back</p>
+              <h1 className="mt-0.5 truncate text-lg font-extrabold sm:text-2xl">{displayName}</h1>
+              <p className="mt-0.5 truncate text-[11px] text-gray-300 sm:text-xs">
+                {providerLabel} · {uniName}
+              </p>
             </div>
             {isVerified && (
-              <div className="shrink-0 flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1.5 text-xs font-bold text-emerald-300 border border-emerald-400/30">
-                <ShieldCheck size={14} />
+              <div className="flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-500/20 px-2 py-1 text-[10px] font-bold text-emerald-300 sm:px-3 sm:py-1.5 sm:text-xs">
+                <ShieldCheck size={11} className="sm:hidden" />
+                <ShieldCheck size={14} className="hidden sm:block" />
                 Verified
               </div>
             )}
           </div>
         </div>
 
-        {/* ─────── APPOINTMENTS BUTTON ─────── */}
-        <div className="mt-4">
-          <Link href="/dashboard/provider/appointments" className="flex w-full items-center justify-between rounded-2xl bg-indigo-50 border border-indigo-100 p-4 text-left transition-all hover:scale-[1.01] hover:shadow-sm">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm"><CalendarDays size={20} /></div>
-              <div>
-                <p className="text-sm font-bold text-indigo-900">Appointments</p>
-                <p className="text-xs text-indigo-600">Manage your service bookings</p>
-              </div>
+        {/* ─── APPOINTMENTS (slim) ─── */}
+        <Link
+          href="/dashboard/provider/appointments"
+          className="mt-3 flex items-center justify-between rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2.5 transition-colors hover:bg-indigo-100"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-sm">
+              <CalendarDays size={15} />
             </div>
-            <ChevronRight size={18} className="text-indigo-400" />
-          </Link>
+            <div>
+              <p className="text-xs font-bold text-indigo-900 sm:text-sm">Appointments</p>
+              <p className="text-[10px] text-indigo-600 sm:text-xs">Manage service bookings</p>
+            </div>
+          </div>
+          <ChevronRight size={16} className="text-indigo-400" />
+        </Link>
+
+        <div className="mt-3"><VerificationBanner user={user} /></div>
+
+        {/* ─── STATS STRIP ─── */}
+        <div className="mt-4 grid grid-cols-4 gap-2">
+          <StatBox icon={Eye} label="Views" value={totalViews} />
+          <StatBox icon={MessageCircle} label="WhatsApp" value={totalContacts} />
+          <StatBox icon={Package} label="Active" value={activeCount} />
+          <StatBox icon={Zap} label="Boosted" value={boostedCount} />
         </div>
 
-        <div className="mt-4"><VerificationBanner user={user} /></div>
-
-        {hasAnyListing && <div className="mt-6"><ShareMyShopCard uid={user.uid} displayName={displayName} /></div>}
-
-        <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard icon={Eye} label="Views" value={totalViews} />
-          <StatCard icon={MessageCircle} label="WhatsApp" value={totalContacts} />
-          <StatCard icon={Package} label="Active" value={activeCount} />
-          <StatCard icon={Zap} label="Boosted" value={boostedCount} />
-        </div>
-
+        {/* ─── MOST VIEWED ─── */}
         {mostViewed && (
-          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50/60 p-4">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600"><Flame size={18} /></div>
+          <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50/60 px-3 py-2">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-600">
+              <Flame size={14} />
+            </div>
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Most viewed</p>
-              <p className="truncate text-sm font-medium text-amber-900">{mostViewed.kind === "service" ? (mostViewed.data as Service).title : (mostViewed.data as Product).name}<span className="ml-2 text-xs text-amber-700/80">· {mostViewed.data.views} views</span></p>
+              <p className="text-[9px] font-semibold uppercase tracking-wider text-amber-700">Most viewed</p>
+              <p className="truncate text-xs font-medium text-amber-900">
+                {mostViewed.kind === "service" ? (mostViewed.data as Service).title : (mostViewed.data as Product).name}
+                <span className="ml-1.5 text-[10px] text-amber-700/80">· {mostViewed.data.views} views</span>
+              </p>
             </div>
           </div>
         )}
 
-        {/* ⭐ ADD LISTING — SPLIT INTO TWO INDEPENDENT BUTTONS */}
+        {/* ─── ADD LISTING (2 columns) ─── */}
         {isVerified ? (
-          <div className="mt-6 space-y-3">
-            {/* Add Product */}
+          <div className="mt-4 grid grid-cols-2 gap-2 sm:gap-3">
             <Link
               href="/dashboard/provider/add-listing?type=product"
-              className="flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-blue-500 to-indigo-600 p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]"
+              className="flex flex-col items-center gap-1.5 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 p-3 text-center text-white shadow-md transition-all hover:shadow-lg active:scale-95 sm:p-4"
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
-                <ShoppingBag size={24} />
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 sm:h-11 sm:w-11">
+                <ShoppingBag size={18} className="sm:hidden" />
+                <ShoppingBag size={22} className="hidden sm:block" />
               </div>
-              <div className="flex-1">
-                <p className="text-base font-bold">
-                  {products.length === 0 ? "Add Your First Product" : "Add Another Product"}
-                </p>
-                <p className="text-xs text-white/80">
-                  Sell phones, books, food, and more…
-                </p>
-              </div>
-              <ChevronRight size={18} className="text-white/70" />
+              <p className="text-xs font-bold leading-tight sm:text-sm">
+                {products.length === 0 ? "Add Product" : "Add Another"}
+              </p>
+              <p className="text-[10px] leading-tight text-white/80 sm:text-xs">
+                Sell items
+              </p>
             </Link>
 
-            {/* Add Service */}
             <Link
               href="/dashboard/provider/add-listing?type=service"
-              className="flex w-full items-center gap-4 rounded-2xl bg-gradient-to-r from-purple-600 to-pink-500 p-5 text-left text-white shadow-lg transition-all hover:scale-[1.02] hover:shadow-xl active:scale-[0.98]"
+              className="flex flex-col items-center gap-1.5 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-500 p-3 text-center text-white shadow-md transition-all hover:shadow-lg active:scale-95 sm:p-4"
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
-                <Wrench size={24} />
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-white/20 sm:h-11 sm:w-11">
+                <Wrench size={18} className="sm:hidden" />
+                <Wrench size={22} className="hidden sm:block" />
               </div>
-              <div className="flex-1">
-                <p className="text-base font-bold">
-                  {services.length === 0 ? "Add Your First Service" : "Add Another Service"}
-                </p>
-                <p className="text-xs text-white/80">
-                  Barber, printing, repairs, tutoring…
-                </p>
-              </div>
-              <ChevronRight size={18} className="text-white/70" />
+              <p className="text-xs font-bold leading-tight sm:text-sm">
+                {services.length === 0 ? "Add Service" : "Add Another"}
+              </p>
+              <p className="text-[10px] leading-tight text-white/80 sm:text-xs">
+                Offer skills
+              </p>
             </Link>
           </div>
         ) : (
-          <div className="mt-6 rounded-2xl border border-gray-200 bg-white p-5 text-center">
-            <p className="text-sm font-medium text-gray-700">Add Listing is locked until your account is verified</p>
+          <div className="mt-4 rounded-xl border border-gray-200 bg-white p-3 text-center">
+            <p className="text-xs font-medium text-gray-700 sm:text-sm">
+              Add Listing is locked until your account is verified
+            </p>
           </div>
         )}
 
-        <div className="mt-8">
-          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold text-[var(--nexora-text-primary)]">Your Listings <span className="text-sm font-normal text-gray-400">({services.length + products.length})</span></h2>
+        {hasAnyListing && (
+          <div className="mt-4">
+            <ShareMyShopCard uid={user.uid} displayName={displayName} />
+          </div>
+        )}
+
+        {/* ─── LISTINGS ─── */}
+        <div className="mt-5">
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="flex items-center gap-1.5 text-sm font-bold text-[var(--nexora-text-primary)] sm:text-base">
+              Your Listings
+              <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-[10px] font-semibold text-gray-600">
+                {services.length + products.length}
+              </span>
+            </h2>
+          </div>
+
           {isFetching ? (
-            <div className="space-y-3">{Array.from({ length: 2 }).map((_, i) => <div key={i} className="h-24 animate-pulse rounded-2xl bg-white" />)}</div>
+            <div className="space-y-2">
+              {Array.from({ length: 2 }).map((_, i) => (
+                <div key={i} className="h-20 animate-pulse rounded-xl bg-white" />
+              ))}
+            </div>
           ) : !hasAnyListing ? (
-            <div className="card-premium p-10 text-center"><Store size={28} className="mx-auto mb-4 text-gray-300" /><p className="text-sm font-medium text-gray-500">No listings yet</p></div>
+            <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center">
+              <Store size={26} className="mx-auto mb-2 text-gray-300" />
+              <p className="text-xs font-medium text-gray-500 sm:text-sm">No listings yet</p>
+              <p className="mt-1 text-[10px] text-gray-400 sm:text-xs">
+                Tap "Add Product" or "Add Service" above to get started.
+              </p>
+            </div>
           ) : (
-            <div className="space-y-3">
-              {services.map((s) => <ListingRow key={s.id} kind="service" id={s.id} title={s.title} subtitle={`${s.category} · ${s.location}`} views={s.views || 0} contacts={s.whatsappClicks || 0} status={s.status} isBoosted={isServiceBoosted(s)} boostRequested={!!s.boostRequested} discountActive={isServiceDiscountActive(s)} discountPercent={s.discountPercent} discountExpiresAt={s.discountExpiresAt} now={now} busy={busyId === s.id} onToggle={() => handleToggleStatus("service", s.id)} onDelete={() => handleDelete("service", s.id, s.title)} onBoost={() => setBoostTarget({ kind: "service", id: s.id, title: s.title })} />)}
-              {products.map((p) => <ListingRow key={p.id} kind="product" id={p.id} title={p.name} subtitle={`K${p.price.toLocaleString()} · ${p.location}`} views={p.views || 0} contacts={p.whatsappClicks || 0} status={p.status} isBoosted={isProductBoosted(p)} boostRequested={!!p.boostRequested} discountActive={isProductDiscountActive(p)} discountPercent={p.discountPercent} discountExpiresAt={p.discountExpiresAt} now={now} busy={busyId === p.id} onToggle={() => handleToggleStatus("product", p.id)} onDelete={() => handleDelete("product", p.id, p.name)} onBoost={() => setBoostTarget({ kind: "product", id: p.id, title: p.name })} />)}
+            <div className="space-y-2">
+              {services.map((s) => (
+                <ListingRow
+                  key={s.id}
+                  kind="service"
+                  id={s.id}
+                  title={s.title}
+                  subtitle={`${s.category} · ${s.location}`}
+                  views={s.views || 0}
+                  contacts={s.whatsappClicks || 0}
+                  status={s.status}
+                  isBoosted={isServiceBoosted(s)}
+                  boostRequested={!!s.boostRequested}
+                  discountActive={isServiceDiscountActive(s)}
+                  discountPercent={s.discountPercent}
+                  discountExpiresAt={s.discountExpiresAt}
+                  ratingsEnabled={s.ratingsEnabled !== false}
+                  now={now}
+                  busy={busyId === s.id}
+                  onToggle={() => handleToggleStatus("service", s.id)}
+                  onDelete={() => handleDelete("service", s.id, s.title)}
+                  onBoost={() => setBoostTarget({ kind: "service", id: s.id, title: s.title })}
+                  onToggleRatings={() => handleToggleRatings("service", s.id, s.ratingsEnabled !== false)}
+                />
+              ))}
+              {products.map((p) => (
+                <ListingRow
+                  key={p.id}
+                  kind="product"
+                  id={p.id}
+                  title={p.name}
+                  subtitle={`K${p.price.toLocaleString()} · ${p.location}`}
+                  views={p.views || 0}
+                  contacts={p.whatsappClicks || 0}
+                  status={p.status}
+                  isBoosted={isProductBoosted(p)}
+                  boostRequested={!!p.boostRequested}
+                  discountActive={isProductDiscountActive(p)}
+                  discountPercent={p.discountPercent}
+                  discountExpiresAt={p.discountExpiresAt}
+                  ratingsEnabled={p.ratingsEnabled !== false}
+                  now={now}
+                  busy={busyId === p.id}
+                  onToggle={() => handleToggleStatus("product", p.id)}
+                  onDelete={() => handleDelete("product", p.id, p.name)}
+                  onBoost={() => setBoostTarget({ kind: "product", id: p.id, title: p.name })}
+                  onToggleRatings={() => handleToggleRatings("product", p.id, p.ratingsEnabled !== false)}
+                />
+              ))}
             </div>
           )}
         </div>
       </div>
 
-      {boostTarget && <BoostListingModal listingId={boostTarget.id} listingTitle={boostTarget.title} listingType={boostTarget.kind} onClose={() => setBoostTarget(null)} onConfirm={handleBoostConfirm} />}
+      {boostTarget && (
+        <BoostListingModal
+          listingId={boostTarget.id}
+          listingTitle={boostTarget.title}
+          listingType={boostTarget.kind}
+          onClose={() => setBoostTarget(null)}
+          onConfirm={handleBoostConfirm}
+        />
+      )}
     </main>
   );
 }
 
-function StatCard({ icon: Icon, label, value }: { icon: typeof Eye; label: string; value: number }) {
+// ────────────────────────────────────────────────
+// STAT BOX — compact single-row grid cell
+// ────────────────────────────────────────────────
+function StatBox({
+  icon: Icon,
+  label,
+  value,
+}: {
+  icon: typeof Eye;
+  label: string;
+  value: number;
+}) {
   return (
-    <div className="card-premium p-4 text-center">
-      <div className="mx-auto mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-blue-50 text-[var(--nexora-primary)]"><Icon size={16} /></div>
-      <p className="text-xl font-bold text-[var(--nexora-text-primary)]">{value}</p>
-      <p className="mt-0.5 text-[11px] text-gray-500">{label}</p>
+    <div className="rounded-xl border border-gray-100 bg-white p-2 text-center shadow-sm sm:p-3">
+      <Icon size={13} className="mx-auto mb-0.5 text-[var(--nexora-primary)] sm:hidden" />
+      <Icon size={15} className="mx-auto mb-1 hidden text-[var(--nexora-primary)] sm:block" />
+      <p className="text-sm font-bold leading-tight text-gray-900 sm:text-lg">{value}</p>
+      <p className="text-[9px] font-medium text-gray-500 sm:text-[10px]">{label}</p>
     </div>
   );
 }
 
+// ────────────────────────────────────────────────
+// LISTING ROW — compact with ratings toggle
+// ────────────────────────────────────────────────
 function ListingRow({
   kind, id, title, subtitle, views, contacts, status, isBoosted, boostRequested,
-  discountActive, discountPercent, discountExpiresAt, now, busy, onToggle, onDelete, onBoost,
+  discountActive, discountPercent, discountExpiresAt, ratingsEnabled, now, busy,
+  onToggle, onDelete, onBoost, onToggleRatings,
 }: {
   kind: "service" | "product";
   id: string;
@@ -282,47 +406,155 @@ function ListingRow({
   discountActive: boolean;
   discountPercent?: number;
   discountExpiresAt?: number;
+  ratingsEnabled: boolean;
   now: number;
   busy: boolean;
   onToggle: () => void;
   onDelete: () => void;
   onBoost: () => void;
+  onToggleRatings: () => void;
 }) {
   const isActive = status === "available";
   const KindIcon = kind === "service" ? Wrench : ShoppingBag;
-  const toggleLabel = kind === "service" ? (isActive ? "Mark inactive" : "Mark active") : (isActive ? "Mark sold" : "Mark available");
   const editHref = `/dashboard/provider/edit-listing/${kind}/${id}`;
   const detailHref = `/dashboard/provider/listing/${kind}/${id}`;
-  const discountRemaining = discountActive && discountExpiresAt ? formatDiscountRemaining(discountExpiresAt, now) : null;
+  const discountRemaining =
+    discountActive && discountExpiresAt
+      ? formatDiscountRemaining(discountExpiresAt, now)
+      : null;
 
   return (
-    <div className={`rounded-2xl border bg-white shadow-sm ${isBoosted ? "border-amber-200" : "border-gray-100"}`}>
-      <Link href={detailHref} className="group block cursor-pointer p-4 transition-colors hover:bg-gray-50/50" aria-label={`View ${title} details`}>
-        <div className="flex items-start gap-3">
-          <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${isBoosted ? "bg-amber-100 text-amber-600" : "bg-blue-50 text-[var(--nexora-primary)]"}`}><KindIcon size={16} /></div>
+    <div className={`overflow-hidden rounded-xl border bg-white shadow-sm ${isBoosted ? "border-amber-200" : "border-gray-100"}`}>
+      {/* Main content */}
+      <Link href={detailHref} className="block p-3 transition-colors hover:bg-gray-50/50">
+        <div className="flex items-start gap-2.5">
+          <div
+            className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+              isBoosted ? "bg-amber-100 text-amber-600" : "bg-blue-50 text-[var(--nexora-primary)]"
+            }`}
+          >
+            <KindIcon size={14} />
+          </div>
+
           <div className="min-w-0 flex-1">
-            <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-gray-900">
-              <span className="truncate">{title}</span>
-              {isBoosted && <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-yellow-400 to-amber-500 text-white shadow-sm" title="Boosted"><Zap size={11} fill="currentColor" /></span>}
-              {boostRequested && !isBoosted && <span className="inline-flex items-center gap-0.5 rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-semibold text-blue-700">BOOST PENDING</span>}
+            <div className="flex items-center gap-1.5">
+              <p className="min-w-0 flex-1 truncate text-xs font-semibold text-gray-900 sm:text-sm">
+                {title}
+              </p>
+              {isBoosted && (
+                <span
+                  className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-yellow-400 to-amber-500 text-white shadow-sm"
+                  title="Boosted"
+                >
+                  <Zap size={9} fill="currentColor" />
+                </span>
+              )}
+              {boostRequested && !isBoosted && (
+                <span className="shrink-0 rounded-full bg-blue-100 px-1.5 py-0.5 text-[8px] font-bold text-blue-700">
+                  PENDING
+                </span>
+              )}
+            </div>
+
+            <p className="mt-0.5 truncate text-[11px] text-gray-500 sm:text-xs">
+              {subtitle}
             </p>
-            <p className="mt-0.5 truncate text-xs text-gray-500">{subtitle}</p>
-            {discountRemaining && <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-red-50 px-2.5 py-1 text-[11px] font-medium text-red-700 border border-red-100"><Flame size={11} fill="currentColor" /><span>{discountPercent}% OFF · {discountRemaining}</span></div>}
-            <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-gray-500">
-              <span className="inline-flex items-center gap-1"><Eye size={11} />{views}</span>
-              <span className="inline-flex items-center gap-1"><MessageCircle size={11} />{contacts}</span>
-              <span className={`rounded-full px-2 py-0.5 font-medium ${isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"}`}>{status}</span>
+
+            {discountRemaining && (
+              <div className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-red-100 bg-red-50 px-1.5 py-0.5 text-[9px] font-medium text-red-700">
+                <Flame size={9} fill="currentColor" />
+                {discountPercent}% OFF · {discountRemaining}
+              </div>
+            )}
+
+            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-gray-500">
+              <span className="inline-flex items-center gap-0.5">
+                <Eye size={9} />
+                {views}
+              </span>
+              <span className="inline-flex items-center gap-0.5">
+                <MessageCircle size={9} />
+                {contacts}
+              </span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 font-medium ${
+                  isActive ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-600"
+                }`}
+              >
+                {status}
+              </span>
             </div>
           </div>
-          <ChevronRight size={18} className="mt-1 shrink-0 text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:text-gray-500" aria-hidden="true" />
+
+          <ChevronRight
+            size={14}
+            className="mt-1 shrink-0 text-gray-300"
+            aria-hidden="true"
+          />
         </div>
       </Link>
 
-      <div className="flex flex-wrap gap-2 border-t border-gray-100 px-4 py-3">
-        {!isBoosted && !boostRequested && <button type="button" onClick={onBoost} disabled={busy} className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"><Zap size={12} />Boost</button>}
-        <Link href={editHref} className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50"><Pencil size={12} />Edit</Link>
-        <button type="button" onClick={onToggle} disabled={busy} className="rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50">{toggleLabel}</button>
-        <button type="button" onClick={onDelete} disabled={busy} className="inline-flex items-center gap-1 rounded-full border border-red-100 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"><Trash2 size={12} />Delete</button>
+      {/* Action bar — horizontal scroll on narrow screens */}
+      <div className="flex gap-1.5 border-t border-gray-100 px-2.5 py-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {!isBoosted && !boostRequested && (
+          <button
+            type="button"
+            onClick={onBoost}
+            disabled={busy}
+            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gradient-to-r from-amber-500 to-orange-600 px-2.5 py-1 text-[10px] font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            <Zap size={10} />
+            Boost
+          </button>
+        )}
+
+        <Link
+          href={editHref}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-700 transition-colors hover:bg-gray-50"
+        >
+          <Pencil size={10} />
+          Edit
+        </Link>
+
+        <button
+          type="button"
+          onClick={onToggle}
+          disabled={busy}
+          className="shrink-0 rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[10px] font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
+        >
+          {kind === "service"
+            ? isActive ? "Inactive" : "Activate"
+            : isActive ? "Sold" : "Restock"}
+        </button>
+
+        {/* ⭐ Ratings toggle */}
+        <button
+          type="button"
+          onClick={onToggleRatings}
+          disabled={busy}
+          className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-medium transition-colors disabled:opacity-50 ${
+            ratingsEnabled
+              ? "border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100"
+              : "border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
+          }`}
+          title={ratingsEnabled ? "Reviews enabled — tap to hide" : "Reviews hidden — tap to enable"}
+        >
+          <Star
+            size={10}
+            className={ratingsEnabled ? "fill-amber-500 text-amber-500" : ""}
+          />
+          {ratingsEnabled ? "Reviews on" : "Reviews off"}
+        </button>
+
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={busy}
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-red-100 bg-red-50 px-2.5 py-1 text-[10px] font-medium text-red-600 transition-colors hover:bg-red-100 disabled:opacity-50"
+        >
+          <Trash2 size={10} />
+          Delete
+        </button>
       </div>
     </div>
   );

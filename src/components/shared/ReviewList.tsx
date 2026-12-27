@@ -102,16 +102,17 @@ export function ReviewList({
   }
 
   return (
-    <section className="mt-4 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
+    // ⭐ Section background = light grey canvas
+    <section className="mt-4 rounded-2xl border border-gray-200 bg-slate-50 p-6 shadow-sm">
       {/* Header */}
-      <div className="mb-5 flex items-center justify-between gap-3 border-b border-gray-100 pb-4">
+      <div className="mb-5 flex items-center justify-between gap-3 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-2">
           <Star size={18} className="text-amber-500 fill-amber-500" />
           <h2 className="text-base font-bold text-[var(--nexora-navy)]">
             Reviews
           </h2>
           {ratingCount > 0 && (
-            <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-600">
+            <span className="rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-gray-600 shadow-sm">
               {ratingCount}
             </span>
           )}
@@ -150,7 +151,7 @@ export function ReviewList({
 
       {/* Summary */}
       {ratingCount > 0 && (
-        <div className="mb-5 flex items-center gap-3 rounded-xl bg-amber-50/50 border border-amber-100 p-4">
+        <div className="mb-5 flex items-center gap-3 rounded-xl bg-white border border-amber-200 p-4 shadow-sm">
           <div className="text-center">
             <p className="text-3xl font-extrabold text-amber-600 leading-none">
               {average.toFixed(1)}
@@ -170,14 +171,14 @@ export function ReviewList({
 
       {/* Owner note */}
       {isOwner && (
-        <div className="mb-4 rounded-xl bg-blue-50 border border-blue-100 p-3 text-xs text-blue-700">
+        <div className="mb-4 rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-700">
           Students can leave reviews for your listing. You can&apos;t review your own listing.
         </div>
       )}
 
       {/* Not logged in */}
       {!user && (
-        <div className="mb-4 rounded-xl bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600">
+        <div className="mb-4 rounded-xl bg-white border border-gray-200 p-3 text-xs text-gray-600">
           <Link
             href="/login"
             className="font-semibold text-[var(--nexora-primary)] hover:underline"
@@ -192,14 +193,14 @@ export function ReviewList({
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="animate-pulse rounded-xl bg-gray-100 p-4">
+            <div key={i} className="animate-pulse rounded-xl bg-white p-4 shadow-sm">
               <div className="mb-2 h-4 w-1/3 rounded bg-gray-200" />
               <div className="h-3 w-full rounded bg-gray-200" />
             </div>
           ))}
         </div>
       ) : reviews.length === 0 ? (
-        <div className="py-8 text-center">
+        <div className="rounded-xl bg-white p-8 text-center shadow-sm">
           <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-amber-50 text-amber-500">
             <Star size={24} />
           </div>
@@ -209,7 +210,7 @@ export function ReviewList({
           </p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {reviews.map((review) => {
             const isMine = user && review.userId === user.uid;
             const initials = review.userName
@@ -223,9 +224,9 @@ export function ReviewList({
             return (
               <div
                 key={review.id}
-                className={`rounded-xl border-2 p-4 shadow-sm transition-all hover:shadow-md ${
+                className={`rounded-xl border p-4 shadow-sm transition-all hover:shadow-md ${
                   isMine
-                    ? "border-blue-200 bg-blue-50"
+                    ? "border-blue-300 bg-blue-50"
                     : "border-gray-200 bg-white"
                 }`}
               >

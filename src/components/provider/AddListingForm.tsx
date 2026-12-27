@@ -44,6 +44,7 @@ import {
   Package,
   Gift,
   Handshake,
+  Star,
 } from "lucide-react";
 
 const PropertyMap = dynamic(
@@ -86,7 +87,7 @@ export function AddListingForm() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const userLocation = useGeolocation();
-  
+
   const u = user as any;
 
   const initialType = searchParams.get("type");
@@ -105,6 +106,9 @@ export function AddListingForm() {
   // 🌐 Online service
   const [isOnline, setIsOnline] = useState(false);
 
+  // ⭐ Reviews toggle — default ON
+  const [ratingsEnabled, setRatingsEnabled] = useState(true);
+
   // 📍 Map coordinates (pre-filled from provider base location)
   const [latitude, setLatitude] = useState<number | undefined>(u?.latitude);
   const [longitude, setLongitude] = useState<number | undefined>(u?.longitude);
@@ -120,14 +124,14 @@ export function AddListingForm() {
   );
   const [serviceArea, setServiceArea] = useState("");
 
-  // Availability (service only) — pre-filled from provider defaults
+  // Availability (service only)
   const [availDays, setAvailDays] = useState<AvailabilityDay[]>(ALL_DAYS);
   const [availFrom, setAvailFrom] = useState(u?.defaultWorkingHoursFrom || "08:00");
   const [availTo, setAvailTo] = useState(u?.defaultWorkingHoursTo || "18:00");
   const [availMode, setAvailMode] = useState<AvailabilityMode>("walk_in");
   const [availNote, setAvailNote] = useState("");
 
-  // Product-specific — pre-filled from provider defaults
+  // Product-specific
   const [price, setPrice] = useState("");
   const [productCategory, setProductCategory] = useState<string>(
     u?.primaryProductCategory || ""
@@ -153,24 +157,24 @@ export function AddListingForm() {
     type: "service" | "product";
   } | null>(null);
 
-  // ⭐ Sync user data dynamically if it loads late or changes
+  // ⭐ Sync user data dynamically
   useEffect(() => {
     if (!u) return;
     if (u.whatsapp && !whatsapp) setWhatsapp(u.whatsapp);
     if (u.university && !universityId) setUniversityId(u.university);
     if (u.tagline && !description) setDescription(u.tagline);
     if (u.address && !location) setLocation(u.address);
-    
+
     if (u.latitude != null && latitude === undefined) setLatitude(u.latitude);
     if (u.longitude != null && longitude === undefined) setLongitude(u.longitude);
-    
+
     if (u.primaryServiceCategory && serviceCategory === "barber") {
       setServiceCategory(u.primaryServiceCategory as ServiceCategory);
     }
     if (u.primaryProductCategory && !productCategory) {
       setProductCategory(u.primaryProductCategory);
     }
-    
+
     if (
       u.defaultPaymentMethods?.length &&
       paymentMethods.length === 1 &&
@@ -178,7 +182,7 @@ export function AddListingForm() {
     ) {
       setPaymentMethods(u.defaultPaymentMethods as PaymentMethod[]);
     }
-    
+
     if (u.defaultWorkingHoursFrom && availFrom === "08:00") {
       setAvailFrom(u.defaultWorkingHoursFrom);
     }
@@ -307,6 +311,7 @@ export function AddListingForm() {
         updatedAt: now,
         adminHidden: false,
         adminHiddenReason: null,
+        ratingsEnabled, // ⭐ NEW — flows into both service & product payloads
         ...discountPayload,
       };
 
@@ -358,7 +363,7 @@ export function AddListingForm() {
         if (user.fullName) productPayload.sellerName = user.fullName;
         if (user.businessName) productPayload.sellerBusinessName = user.businessName;
         if (user.photoURL) productPayload.sellerPhotoURL = user.photoURL;
-        
+
         if (isNegotiable && lastPrice) {
           productPayload.isNegotiable = true;
           productPayload.lastPrice = Number(lastPrice);
@@ -1038,6 +1043,42 @@ export function AddListingForm() {
           <p className="text-[11px] text-gray-400">
             📸 Up to 5 photos. Students can request more via WhatsApp.
           </p>
+        </Section>
+
+        {/* ─── Reviews & Ratings ─── */}
+        <Section icon={<Star size={16} />} title="Reviews & Ratings">
+          <label
+            className={`flex cursor-pointer items-start gap-3 rounded-xl border-2 p-3.5 transition-all ${
+              ratingsEnabled
+                ? "border-amber-300 bg-amber-50/60"
+                : "border-gray-100 bg-white hover:border-gray-200"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={ratingsEnabled}
+              onChange={(e) => setRatingsEnabled(e.target.checked)}
+              disabled={isSubmitting}
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+            />
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-900">
+                <Star
+                  size={14}
+                  className={
+                    ratingsEnabled
+                      ? "text-amber-500 fill-amber-500"
+                      : "text-gray-400"
+                  }
+                />
+                Allow students to review this listing
+              </p>
+              <p className="mt-0.5 text-xs text-gray-500 leading-relaxed">
+                When enabled, students can leave star ratings and comments.
+                You can change this later from your dashboard.
+              </p>
+            </div>
+          </label>
         </Section>
 
         {error && (
