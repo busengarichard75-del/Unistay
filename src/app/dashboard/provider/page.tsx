@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import {
   Eye, MessageCircle, Package, Store, Wrench, ShoppingBag,
   Trash2, Flame, Pencil, Zap, ChevronRight,
-  CalendarDays, ShieldCheck, Star,
+  CalendarDays, ShieldCheck, Star, Video,
 } from "lucide-react";
 
 function formatDiscountRemaining(expiresAt: number, now: number): string {
@@ -101,7 +101,7 @@ export default function ProviderDashboardPage() {
     } catch { toast.error("Failed to update status."); } finally { setBusyId(null); }
   }
 
-  // ⭐ NEW: ratings toggle
+  // ⭐ ratings toggle
   async function handleToggleRatings(kind: "service" | "product", id: string, current: boolean) {
     setBusyId(id);
     try {
@@ -194,6 +194,23 @@ export default function ProviderDashboardPage() {
             </div>
           </div>
           <ChevronRight size={16} className="text-indigo-400" />
+        </Link>
+
+        {/* ─── SHOWCASE VIDEOS (slim) ─── */}
+        <Link
+          href="/dashboard/videos"
+          className="mt-3 flex items-center justify-between rounded-xl border border-purple-100 bg-purple-50 px-3 py-2.5 transition-colors hover:bg-purple-100"
+        >
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple-600 text-white shadow-sm">
+              <Video size={15} />
+            </div>
+            <div>
+              <p className="text-xs font-bold text-purple-900 sm:text-sm">Showcase Videos</p>
+              <p className="text-[10px] text-purple-600 sm:text-xs">Add a video demo to your listings</p>
+            </div>
+          </div>
+          <ChevronRight size={16} className="text-purple-400" />
         </Link>
 
         <div className="mt-3"><VerificationBanner user={user} /></div>
@@ -293,7 +310,7 @@ export default function ProviderDashboardPage() {
               <Store size={26} className="mx-auto mb-2 text-gray-300" />
               <p className="text-xs font-medium text-gray-500 sm:text-sm">No listings yet</p>
               <p className="mt-1 text-[10px] text-gray-400 sm:text-xs">
-                Tap "Add Product" or "Add Service" above to get started.
+                Tap &quot;Add Product&quot; or &quot;Add Service&quot; above to get started.
               </p>
             </div>
           ) : (
@@ -425,7 +442,6 @@ function ListingRow({
 
   return (
     <div className={`overflow-hidden rounded-xl border bg-white shadow-sm ${isBoosted ? "border-amber-200" : "border-gray-100"}`}>
-      {/* Main content */}
       <Link href={detailHref} className="block p-3 transition-colors hover:bg-gray-50/50">
         <div className="flex items-start gap-2.5">
           <div
@@ -494,8 +510,7 @@ function ListingRow({
         </div>
       </Link>
 
-      {/* Action bar — horizontal scroll on narrow screens */}
-      <div className="flex gap-1.5 border-t border-gray-100 px-2.5 py-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="flex gap-1.5 overflow-x-auto border-t border-gray-100 px-2.5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {!isBoosted && !boostRequested && (
           <button
             type="button"
@@ -527,7 +542,6 @@ function ListingRow({
             : isActive ? "Sold" : "Restock"}
         </button>
 
-        {/* ⭐ Ratings toggle */}
         <button
           type="button"
           onClick={onToggleRatings}

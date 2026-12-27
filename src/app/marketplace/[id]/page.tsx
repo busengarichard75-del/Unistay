@@ -22,6 +22,7 @@ import { ImageGallery } from "@/components/shared/ImageGallery";
 import { ReviewList } from "@/components/shared/ReviewList";
 import { ProductCard } from "@/components/products/ProductCard";
 import { BuyProductModal } from "@/components/products/BuyProductModal";
+import { VideoSection } from "@/components/video/VideoSection";
 import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents";
 import { toast } from "sonner";
 import {
@@ -147,6 +148,9 @@ export default function ProductDetailPage() {
     PRODUCT_CONDITIONS.find((c) => c.id === product.condition)?.label ||
     product.condition;
 
+  const videoData = product as any;
+  const isOwner = !!user && user.uid === product.ownerId;
+
   const handleViewMorePhotos = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!user) {
       e.preventDefault();
@@ -219,6 +223,17 @@ export default function ProductDetailPage() {
                 )}
               </>
             )}
+
+            {/* ⭐ Showcase Video */}
+            <VideoSection
+              videoUrl={videoData.videoUrl}
+              videoId={videoData.videoId}
+              videoType={videoData.videoType}
+              videoStatus={videoData.videoStatus}
+              videoRejectReason={videoData.videoRejectReason}
+              isOwner={isOwner}
+              title={product.name}
+            />
 
             <div className="card-premium p-6 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-3">
@@ -359,7 +374,6 @@ export default function ProductDetailPage() {
               </p>
             </div>
 
-            {/* ⭐ Reviews & Ratings */}
             <ReviewList
               targetType="product"
               targetId={product.id}

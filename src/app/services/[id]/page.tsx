@@ -28,6 +28,7 @@ import { ImageGallery } from "@/components/shared/ImageGallery";
 import { ReviewList } from "@/components/shared/ReviewList";
 import { ServiceCard } from "@/components/services/ServiceCard";
 import { BookingModal } from "@/components/services/BookingModal";
+import { VideoSection } from "@/components/video/VideoSection";
 import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents";
 import {
   ArrowLeft,
@@ -149,6 +150,9 @@ export default function ServiceDetailPage() {
   const isInactive = service.status !== "available";
   const isFree = isServiceFree(service);
 
+  const videoData = service as any;
+  const isOwner = !!user && user.uid === service.ownerId;
+
   const avail = service.availability;
   const availDaysLabel = avail?.days?.length
     ? avail.days.length === 7
@@ -206,6 +210,17 @@ export default function ServiceDetailPage() {
                 onImageClick={(idx) => setLightboxIndex(idx)}
               />
             )}
+
+            {/* ⭐ Showcase Video */}
+            <VideoSection
+              videoUrl={videoData.videoUrl}
+              videoId={videoData.videoId}
+              videoType={videoData.videoType}
+              videoStatus={videoData.videoStatus}
+              videoRejectReason={videoData.videoRejectReason}
+              isOwner={isOwner}
+              title={service.title}
+            />
 
             <div className="card-premium p-6 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-3">

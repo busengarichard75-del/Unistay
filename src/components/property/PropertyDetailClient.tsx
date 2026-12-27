@@ -31,6 +31,7 @@ import { ImageGallery } from "@/components/shared/ImageGallery";
 import { ImageLightbox } from "@/components/shared/ImageLightbox";
 import { RelatedListings } from "@/components/shared/RelatedListings";
 import { ReviewList } from "@/components/shared/ReviewList";
+import { VideoSection } from "@/components/video/VideoSection";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { useAuth } from "@/lib/AuthContext";
 import { Property } from "@/types/property";
@@ -291,6 +292,9 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
     : [];
   const images = rawImages.map((u) => optimizeCardImage(u));
 
+  const videoData = property as any;
+  const isOwner = !!user && property.ownerId === user.uid;
+
   const hasCoordinates =
     property.latitude !== undefined && property.longitude !== undefined;
 
@@ -351,6 +355,17 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
                 onImageClick={(idx) => setLightboxIndex(idx)}
               />
             )}
+
+            {/* ⭐ Showcase Video */}
+            <VideoSection
+              videoUrl={videoData.videoUrl}
+              videoId={videoData.videoId}
+              videoType={videoData.videoType}
+              videoStatus={videoData.videoStatus}
+              videoRejectReason={videoData.videoRejectReason}
+              isOwner={isOwner}
+              title={property.title}
+            />
 
             <div className="card-premium p-6">
               <div className="flex items-start justify-between">
