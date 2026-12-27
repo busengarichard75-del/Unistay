@@ -6,9 +6,6 @@ import dynamic from "next/dynamic";
 import { Navbar } from "@/components/navbar/Navbar";
 import { Footer } from "@/components/footer/Footer";
 import type { MapMarker, MapFilter } from "@/components/map/PezaMap";
-import { getAllProperties } from "@/services/propertyService";
-import { getAllServices } from "@/services/serviceService";
-import { getAllProducts } from "@/services/productService";
 import { getMapPoints, deleteMapPoint } from "@/services/mapPointService";
 import type { Property } from "@/types/property";
 import type { Service } from "@/types/service";
@@ -46,6 +43,23 @@ const FILTERS: { id: MapFilter; label: string; icon: typeof Layers }[] = [
   { id: "landmarks", label: "Landmarks", icon: MapPin },
 ];
 
+/** Convert any coordinate to a finite number, or return null. */
+function toCoord(v: any): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+/** Never let one failing fetch zero out the whole map. */
+async function safe<T>(fn: () => Promise<T>, fallback: T, label: string): Promise<T> {
+  try {
+    return await fn();
+  } catch (err) {
+    console.error(`[map] ${label} failed:`, err);
+    return fallback;
+  }
+}
+
 export default function MapPage() {
   const { user } = useAuth();
   const isAdmin = isAdminEmail(user?.email);
@@ -60,57 +74,106 @@ export default function MapPage() {
 
   useEffect(() => {
     const load = async () => {
-      try {
-        const [p, s, pr, l, providerSnap] = await Promise.all([
-          getAllProperties(),
-          getAllServices(),
-          getAllProducts(),
-          getMapPoints().catch(() => []),
-          getDocs(query(
-            collection(db, "users"),
-            where("role", "==", "service_provider"),
-            where("verificationStatus", "==", "approved")
-          )).catch(() => null)
-        ]);
+      setIsFetching(true);
 
-        setProperties(p.filter((x) => x.isActive !== false && !x.adminHidden));
-        setServices(s.filter((x) => !x.adminHidden));
-        setProducts(pr.filter((x) => !x.adminHidden));
-        setLandmarks(l);
+      // 1. Direct collection reads — no orderBy (which drops docs missing createdAt),
+      //    no composite index needed.
+      const [propSnap, svcSnap, prodSnap, providerSnap, points] = await Promise.all([
+        safe(() => getDocs(collection(db, "properties")), null, "properties"),
+        safe(() => getDocs(collection(db, "services")), null, "services"),
+        safe(() => getDocs(collection(db, "products")), null, "products"),
+        // Single-field query (role) — automatic index. Filter verificationStatus in JS below.
+        safe(
+          () =>
+            getDocs(
+              query(collection(db, "users"), where("role", "==", "service_provider"))
+            ),
+          null,
+          "providers"
+        ),
+        safe(() => getMapPoints(), [] as MapPoint[], "mapPoints"),
+      ]);
 
-        if (providerSnap) {
-          const pData = providerSnap.docs
-            .map((doc) => ({ uid: doc.id, ...doc.data() } as DirectoryUser))
-            .filter((x) => x.latitude != null && x.longitude != null);
-          setProviders(pData);
-        }
-      } catch {
-        // silent
-      } finally {
-        setIsFetching(false);
-      }
+      const props = (propSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() } as Property))
+        .filter(
+          (p) =>
+            p.isActive !== false &&
+            !p.adminHidden &&
+            (!p.verificationStatus || p.verificationStatus === "approved")
+        );
+
+      const svcs = (svcSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() } as Service))
+        .filter((s) => !s.adminHidden);
+
+      const prods = (prodSnap?.docs || [])
+        .map((d) => ({ id: d.id, ...d.data() } as Product))
+        .filter((p) => !p.adminHidden);
+
+      const provs = (providerSnap?.docs || [])
+        .map((d) => ({ uid: d.id, ...d.data() } as DirectoryUser))
+        .filter(
+          (u: any) =>
+            (!u.verificationStatus || u.verificationStatus === "approved") &&
+            toCoord(u.latitude) !== null &&
+            toCoord(u.longitude) !== null
+        );
+
+      setProperties(props);
+      setServices(svcs);
+      setProducts(prods);
+      setProviders(provs);
+      setLandmarks(Array.isArray(points) ? points : []);
+      setIsFetching(false);
     };
+
     load();
   }, []);
 
   const markers: MapMarker[] = useMemo(() => {
     const list: MapMarker[] = [];
 
-    properties.forEach((p) =>
-      typeof p.latitude === "number" && typeof p.longitude === "number" && list.push({ kind: "property", data: p })
-    );
-    services.forEach((s) =>
-      !s.isOnline && typeof s.latitude === "number" && typeof s.longitude === "number" && list.push({ kind: "service", data: s })
-    );
-    products.forEach((p) =>
-      typeof p.latitude === "number" && typeof p.longitude === "number" && list.push({ kind: "product", data: p })
-    );
-    landmarks.forEach((l) =>
-      typeof l.latitude === "number" && typeof l.longitude === "number" && list.push({ kind: "landmark", data: l })
-    );
-    providers.forEach((pr) =>
-      typeof pr.latitude === "number" && typeof pr.longitude === "number" && list.push({ kind: "provider", data: pr })
-    );
+    properties.forEach((p) => {
+      const lat = toCoord((p as any).latitude);
+      const lng = toCoord((p as any).longitude);
+      if (lat !== null && lng !== null) {
+        list.push({ kind: "property", data: { ...(p as any), latitude: lat, longitude: lng } });
+      }
+    });
+
+    services.forEach((s) => {
+      if ((s as any).isOnline) return;
+      const lat = toCoord((s as any).latitude);
+      const lng = toCoord((s as any).longitude);
+      if (lat !== null && lng !== null) {
+        list.push({ kind: "service", data: { ...(s as any), latitude: lat, longitude: lng } });
+      }
+    });
+
+    products.forEach((p) => {
+      const lat = toCoord((p as any).latitude);
+      const lng = toCoord((p as any).longitude);
+      if (lat !== null && lng !== null) {
+        list.push({ kind: "product", data: { ...(p as any), latitude: lat, longitude: lng } });
+      }
+    });
+
+    landmarks.forEach((l) => {
+      const lat = toCoord((l as any).latitude);
+      const lng = toCoord((l as any).longitude);
+      if (lat !== null && lng !== null) {
+        list.push({ kind: "landmark", data: { ...(l as any), latitude: lat, longitude: lng } });
+      }
+    });
+
+    providers.forEach((pr) => {
+      const lat = toCoord((pr as any).latitude);
+      const lng = toCoord((pr as any).longitude);
+      if (lat !== null && lng !== null) {
+        list.push({ kind: "provider", data: { ...(pr as any), latitude: lat, longitude: lng } });
+      }
+    });
 
     return list;
   }, [properties, services, products, landmarks, providers]);
@@ -149,7 +212,7 @@ export default function MapPage() {
         await deleteMapPoint(marker.data.id);
         setLandmarks((prev) => prev.filter((l) => l.id !== marker.data.id));
       } else if (marker.kind === "provider") {
-        setProviders((prev) => prev.filter((pr) => pr.uid !== marker.data.uid));
+        setProviders((prev) => prev.filter((pr) => pr.uid !== (marker.data as any).uid));
         toast.info("Provider removed from map view. Use Admin Panel to suspend.");
       }
       toast.success("Listing removed from the map.");
@@ -197,7 +260,7 @@ export default function MapPage() {
                 : f.id === "landmarks"
                 ? counts.landmark
                 : counts.provider;
-                
+
             return (
               <button
                 key={f.id}
@@ -242,7 +305,7 @@ export default function MapPage() {
           </div>
         ) : (
           <PezaMap
-            key={markers.length} // ⭐ FORCES MAP TO RE-DRAW WHEN ITEMS ARE REMOVED
+            key={markers.length}
             markers={markers}
             filter={filter}
             height="min(70vh, 700px)"
