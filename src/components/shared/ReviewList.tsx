@@ -10,7 +10,6 @@ import { StarRating } from "./StarRating";
 import { ReviewForm } from "./ReviewForm";
 import {
   getReviewsForTarget,
-  getUserReview,
   deleteReview,
 } from "@/services/reviewService";
 import {
@@ -179,7 +178,10 @@ export function ReviewList({
       {/* Not logged in */}
       {!user && (
         <div className="mb-4 rounded-xl bg-gray-50 border border-gray-200 p-3 text-xs text-gray-600">
-          <Link href="/login" className="font-semibold text-[var(--nexora-primary)] hover:underline">
+          <Link
+            href="/login"
+            className="font-semibold text-[var(--nexora-primary)] hover:underline"
+          >
             Log in
           </Link>{" "}
           to leave a review for this listing.
@@ -207,7 +209,7 @@ export function ReviewList({
           </p>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {reviews.map((review) => {
             const isMine = user && review.userId === user.uid;
             const initials = review.userName
@@ -221,14 +223,20 @@ export function ReviewList({
             return (
               <div
                 key={review.id}
-                className={`rounded-xl border p-4 ${
+                className={`rounded-xl border-2 p-4 shadow-sm transition-all hover:shadow-md ${
                   isMine
-                    ? "border-blue-100 bg-blue-50/40"
-                    : "border-gray-100 bg-gray-50/40"
+                    ? "border-blue-200 bg-blue-50"
+                    : "border-gray-200 bg-white"
                 }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[var(--nexora-navy)] to-indigo-900 text-xs font-bold text-white">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
+                      isMine
+                        ? "bg-gradient-to-br from-blue-500 to-indigo-600"
+                        : "bg-gradient-to-br from-[var(--nexora-navy)] to-indigo-900"
+                    }`}
+                  >
                     {initials || <UserIcon size={14} />}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -237,7 +245,7 @@ export function ReviewList({
                         {review.userName}
                       </p>
                       {isMine && (
-                        <span className="rounded-full bg-blue-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-blue-700">
+                        <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white shadow-sm">
                           You
                         </span>
                       )}
