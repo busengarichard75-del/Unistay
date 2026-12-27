@@ -73,6 +73,12 @@ export interface Product {
   /** The hidden floor price the seller is willing to accept. */
   lastPrice?: number;
 
+  // ⭐ Reviews & Ratings
+  ratingsEnabled?: boolean;  // default: true – owner can toggle in dashboard
+  ratingCount?: number;      // visible reviews count (int, default 0)
+  ratingSum?: number;        // sum of visible star values (int, default 0)
+                             // average = ratingSum / ratingCount (compute at display time)
+
   // ─── Homepage featuring (admin-controlled) ───
   featuredOnHomepage?: boolean;
   featuredAt?: number;

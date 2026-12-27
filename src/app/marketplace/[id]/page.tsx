@@ -19,6 +19,7 @@ import { ShareButton } from "@/components/shared/ShareButton";
 import { RelatedListings } from "@/components/shared/RelatedListings";
 import { LoginRequiredModal } from "@/components/shared/LoginRequiredModal";
 import { ImageGallery } from "@/components/shared/ImageGallery";
+import { ReviewList } from "@/components/shared/ReviewList";
 import { ProductCard } from "@/components/products/ProductCard";
 import { BuyProductModal } from "@/components/products/BuyProductModal";
 import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents";
@@ -357,6 +358,16 @@ export default function ProductDetailPage() {
                 {product.description}
               </p>
             </div>
+
+            {/* ⭐ Reviews & Ratings */}
+            <ReviewList
+              targetType="product"
+              targetId={product.id}
+              targetOwnerId={product.ownerId}
+              ratingsEnabled={product.ratingsEnabled !== false}
+              ratingCount={product.ratingCount || 0}
+              ratingSum={product.ratingSum || 0}
+            />
 
             <div className="mt-4 text-center text-[11px] text-gray-400">
               Peza connects you with the seller — payment and delivery are arranged between you both.

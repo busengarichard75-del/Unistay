@@ -25,6 +25,7 @@ import { ShareButton } from "@/components/shared/ShareButton";
 import { RelatedListings } from "@/components/shared/RelatedListings";
 import { LoginRequiredModal } from "@/components/shared/LoginRequiredModal";
 import { ImageGallery } from "@/components/shared/ImageGallery";
+import { ReviewList } from "@/components/shared/ReviewList";
 import { ServiceCard } from "@/components/services/ServiceCard";
 import { BookingModal } from "@/components/services/BookingModal";
 import { trackDetailView, trackWhatsAppClick } from "@/lib/analyticsEvents";
@@ -347,6 +348,16 @@ export default function ServiceDetailPage() {
                 {service.description}
               </p>
             </div>
+
+            {/* ⭐ Reviews & Ratings */}
+            <ReviewList
+              targetType="service"
+              targetId={service.id}
+              targetOwnerId={service.ownerId}
+              ratingsEnabled={service.ratingsEnabled !== false}
+              ratingCount={service.ratingCount || 0}
+              ratingSum={service.ratingSum || 0}
+            />
           </div>
 
           {related.length > 0 && (

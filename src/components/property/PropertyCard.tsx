@@ -1,3 +1,4 @@
+// src/components/property/PropertyCard.tsx
 "use client";
 
 import Link from "next/link";
@@ -124,6 +125,13 @@ export function PropertyCard({
   const isVerified = property.verificationStatus === "approved";
   const isNew = !!createdAt && Date.now() - createdAt < NEW_THRESHOLD_MS;
 
+  // ⭐ Ratings
+  const ratingsEnabled = property.ratingsEnabled !== false;
+  const ratingCount = property.ratingCount || 0;
+  const ratingSum = property.ratingSum || 0;
+  const showRating = ratingsEnabled && ratingCount > 0 && ratingSum > 0;
+  const avgRating = showRating ? ratingSum / ratingCount : 0;
+
   // ─── COMPACT CARD ──────────────────────────────────────────────
   if (compact) {
     const cardContent = (
@@ -208,6 +216,17 @@ export function PropertyCard({
           >
             {title}
           </h3>
+
+          {/* ⭐ Rating badge (compact) — only when there are reviews */}
+          {showRating && (
+            <p className="mt-0.5 flex items-center gap-0.5 text-[10px] font-semibold text-amber-600">
+              <Star size={9} className="fill-amber-500 text-amber-500" aria-hidden="true" />
+              <span>{avgRating.toFixed(1)}</span>
+              <span className="font-normal text-gray-400">
+                ({ratingCount})
+              </span>
+            </p>
+          )}
 
           <p
             title={location}
@@ -330,6 +349,19 @@ export function PropertyCard({
       )}
 
       <h3 className="truncate text-base font-semibold text-gray-900">{title}</h3>
+
+      {/* ⭐ Rating badge (full card) — only when there are reviews */}
+      {showRating && (
+        <div className="mt-1 flex items-center gap-1.5">
+          <Star size={13} className="fill-amber-400 text-amber-400" aria-hidden="true" />
+          <span className="text-sm font-bold text-gray-800">
+            {avgRating.toFixed(1)}
+          </span>
+          <span className="text-xs text-gray-500">
+            ({ratingCount} review{ratingCount === 1 ? "" : "s"})
+          </span>
+        </div>
+      )}
 
       <p className="mt-1 flex items-center gap-1 truncate text-sm text-gray-500">
         <MapPin size={13} className="shrink-0" />

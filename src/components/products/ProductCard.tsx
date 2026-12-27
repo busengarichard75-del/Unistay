@@ -1,7 +1,8 @@
+// src/components/products/ProductCard.tsx
 "use client";
 
 import Link from "next/link";
-import Image from "next/image"; // ⚡ Added Next.js Image
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import {
   MapPin,
@@ -11,6 +12,7 @@ import {
   Heart,
   Camera,
   Package,
+  Star,
 } from "lucide-react";
 import {
   Product,
@@ -115,6 +117,13 @@ export function ProductCard({ product }: ProductCardProps) {
     : "";
   const showSellerPill = !!sellerName;
 
+  // ⭐ Ratings
+  const ratingsEnabled = product.ratingsEnabled !== false;
+  const ratingCount = product.ratingCount || 0;
+  const ratingSum = product.ratingSum || 0;
+  const showRating = ratingsEnabled && ratingCount > 0 && ratingSum > 0;
+  const avgRating = showRating ? ratingSum / ratingCount : 0;
+
   return (
     <Link
       href={`/marketplace/${product.id}`}
@@ -209,6 +218,17 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
         </div>
+
+        {/* ⭐ Rating badge — only when there are reviews */}
+        {showRating && (
+          <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-amber-600">
+            <Star size={11} className="fill-amber-500 text-amber-500" aria-hidden="true" />
+            <span>{avgRating.toFixed(1)}</span>
+            <span className="font-normal text-gray-400">
+              ({ratingCount})
+            </span>
+          </p>
+        )}
 
         {/* ─── 💰 PRICE ROW (premium style) ─── */}
         {hasDiscount && discountedPrice !== null ? (

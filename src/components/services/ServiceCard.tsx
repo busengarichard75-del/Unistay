@@ -1,9 +1,10 @@
+// src/components/services/ServiceCard.tsx
 "use client";
 
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { MapPin, Wrench, Zap, Flame, Heart, Gift } from "lucide-react";
+import { MapPin, Wrench, Zap, Flame, Heart, Gift, Star } from "lucide-react";
 import {
   Service,
   SERVICE_CATEGORIES,
@@ -84,6 +85,13 @@ export function ServiceCard({ service }: ServiceCardProps) {
   const showFromPrice = service.priceType === "from" && originalPrice;
   const hasTopBadge = isFree || hasDiscount;
 
+  // ⭐ Ratings
+  const ratingsEnabled = service.ratingsEnabled !== false;
+  const ratingCount = service.ratingCount || 0;
+  const ratingSum = service.ratingSum || 0;
+  const showRating = ratingsEnabled && ratingCount > 0 && ratingSum > 0;
+  const avgRating = showRating ? ratingSum / ratingCount : 0;
+
   return (
     <Link
       href={`/services/${service.id}`}
@@ -162,6 +170,17 @@ export function ServiceCard({ service }: ServiceCardProps) {
             </span>
           )}
         </div>
+
+        {/* ⭐ Rating badge — only when there are reviews */}
+        {showRating && (
+          <p className="mt-1 flex items-center gap-1 text-[11px] font-semibold text-amber-600">
+            <Star size={11} className="fill-amber-500 text-amber-500" aria-hidden="true" />
+            <span>{avgRating.toFixed(1)}</span>
+            <span className="font-normal text-gray-400">
+              ({ratingCount})
+            </span>
+          </p>
+        )}
 
         {/* ─── 💰 PRICE ROW ─── */}
         {isFree ? (

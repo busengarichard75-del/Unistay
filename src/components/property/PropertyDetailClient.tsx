@@ -30,6 +30,7 @@ import { BookingConfirmationModal } from "@/components/property/BookingConfirmat
 import { ImageGallery } from "@/components/shared/ImageGallery";
 import { ImageLightbox } from "@/components/shared/ImageLightbox";
 import { RelatedListings } from "@/components/shared/RelatedListings";
+import { ReviewList } from "@/components/shared/ReviewList";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { useAuth } from "@/lib/AuthContext";
 import { Property } from "@/types/property";
@@ -557,6 +558,16 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
                 </div>
               )}
             </div>
+
+            {/* ⭐ Reviews & Ratings */}
+            <ReviewList
+              targetType="property"
+              targetId={property.id}
+              targetOwnerId={property.ownerId}
+              ratingsEnabled={property.ratingsEnabled !== false}
+              ratingCount={property.ratingCount || 0}
+              ratingSum={property.ratingSum || 0}
+            />
 
             {related.length === 0 && (
               <div className="mt-8 text-center">

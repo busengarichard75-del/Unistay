@@ -1,3 +1,4 @@
+// src/types/property.ts
 export interface BedSpace {
   id: string;
   isAvailable: boolean;
@@ -52,6 +53,12 @@ export interface Property {
   isActive?: boolean;        // default: true – if false, hidden from public (landlord-controlled)
   views?: number;            // view counter
   bookings?: number;         // confirmed bookings count
+
+  // ⭐ Reviews & Ratings
+  ratingsEnabled?: boolean;  // default: true – owner can toggle in dashboard
+  ratingCount?: number;      // visible reviews count (int, default 0)
+  ratingSum?: number;        // sum of visible star values (int, default 0)
+                             // average = ratingSum / ratingCount (compute at display time)
 
   // ─── Admin moderation ────────────────────────────────────────
   adminHidden?: boolean;               // if true → hidden from public by admin
