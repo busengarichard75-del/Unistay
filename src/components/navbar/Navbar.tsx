@@ -10,7 +10,7 @@ import {
   LayoutDashboard, ChevronDown, ChevronRight, Menu, X, Bell,
   Wrench, ShoppingBag, Store, Map as MapIcon, User as UserIcon,
   BookOpen, Heart, Home as HomeIcon, Users, Sparkles, Newspaper,
-  Wallet, Video,
+  Wallet, Film,
 } from "lucide-react";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
@@ -28,6 +28,7 @@ export function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
+
   const [isAskPezaOpen, setIsAskPezaOpen] = useState(false);
   const [askPezaQuery, setAskPezaQuery] = useState("");
 
@@ -35,6 +36,7 @@ export function Navbar() {
   const { counts, unreadCount } = useNotifications();
 
   const effectiveRole = user?.role || null;
+  const isAdmin = user ? isAdminEmail(user.email) : false;
 
   if (pathname?.startsWith("/admin")) {
     return null;
@@ -133,27 +135,32 @@ export function Navbar() {
                   <Link href="/marketplace" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShoppingBag size={16} /> Marketplace</Link>
                   <Link href="/library" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><BookOpen size={16} /> Library</Link>
 
-                  {isAdminEmail(user.email) && <Link href="/admin" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShieldCheck size={16} /> Admin</Link>}
+                  {isAdmin && <Link href="/admin" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShieldCheck size={16} /> Admin</Link>}
+                  {isAdmin && <Link href="/admin/videos" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Film size={16} /> Videos</Link>}
 
                   {effectiveRole === "landlord" && (
                     <>
                       <Link href="/dashboard/landlord/add-listing" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Plus size={16} /> Add Listing</Link>
                       <Link href="/dashboard/landlord" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ClipboardList size={16} /> Manage Listings</Link>
-                      <Link href="/dashboard/videos" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Video size={16} /> Videos</Link>
                     </>
                   )}
 
                   {effectiveRole === "service_provider" && (
                     <>
-                      <Link href="/dashboard/provider/add-listing?type=product" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white">
+                      <Link
+                        href="/dashboard/provider/add-listing?type=product"
+                        className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"
+                      >
                         <ShoppingBag size={16} /> Add Product
                       </Link>
-                      <Link href="/dashboard/provider/add-listing?type=service" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white">
+                      <Link
+                        href="/dashboard/provider/add-listing?type=service"
+                        className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"
+                      >
                         <Wrench size={16} /> Add Service
                       </Link>
                       <Link href="/dashboard/provider" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Store size={16} /> My Listings</Link>
                       <Link href="/dashboard/provider/appointments" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><CalendarDays size={16} /> Appointments</Link>
-                      <Link href="/dashboard/videos" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Video size={16} /> Videos</Link>
                     </>
                   )}
 
@@ -198,9 +205,6 @@ export function Navbar() {
                         {effectiveRole === "student" && <Link href="/dashboard/student/appointments" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><CalendarDays size={16} /> My Appointments</Link>}
                         {effectiveRole === "service_provider" && <Link href="/dashboard/provider" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><LayoutDashboard size={16} /> My Dashboard</Link>}
                         {effectiveRole === "service_provider" && <Link href="/dashboard/provider/appointments" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><CalendarDays size={16} /> My Appointments</Link>}
-                        {(effectiveRole === "service_provider" || effectiveRole === "landlord") && (
-                          <Link href="/dashboard/videos" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Video size={16} /> Showcase Videos</Link>
-                        )}
 
                         <button onClick={openAskPeza} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium text-purple-600 hover:bg-purple-50 transition-colors"><Sparkles size={16} /> Ask Peza Concierge</button>
                         <Link href="/campus-match" onClick={() => setIsMenuOpen(false)} className="flex w-full items-center gap-3 px-4 py-2 text-left text-sm font-medium text-indigo-600 hover:bg-indigo-50 transition-colors"><Users size={16} /> Find a Partner</Link>
@@ -210,7 +214,8 @@ export function Navbar() {
                         <Link href="/articles" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Newspaper size={16} /> Peza Insights</Link>
 
                         <Link href="/saved" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Heart size={16} /> Saved Items</Link>
-                        {isAdminEmail(user.email) && <Link href="/admin" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><ShieldCheck size={16} /> Admin Panel</Link>}
+                        {isAdmin && <Link href="/admin" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><ShieldCheck size={16} /> Admin Panel</Link>}
+                        {isAdmin && <Link href="/admin/videos" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Film size={16} /> Video Approvals</Link>}
                         <Link href="/dashboard/profile" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Settings size={16} /> Profile & Settings</Link>
                       </div>
                       <div className="border-t border-gray-100 py-1">
@@ -243,6 +248,7 @@ export function Navbar() {
         </div>
       </header>
 
+      {/* MOBILE SIDE DRAWER */}
       {isMobileMenuOpen && user && (
         <div className="md:hidden">
           <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm animate-in fade-in duration-200" onClick={() => setIsMobileMenuOpen(false)} aria-hidden="true" />
@@ -270,7 +276,6 @@ export function Navbar() {
                   <>
                     <DrawerLink href="/dashboard/landlord/add-listing" icon={<Plus size={16} />} label="Add Listing" />
                     <DrawerLink href="/dashboard/landlord" icon={<ClipboardList size={16} />} label="Manage Listings" />
-                    <DrawerLink href="/dashboard/videos" icon={<Video size={16} />} label="Showcase Videos" />
                   </>
                 )}
 
@@ -280,7 +285,6 @@ export function Navbar() {
                     <DrawerLink href="/dashboard/provider/add-listing?type=service" icon={<Wrench size={16} />} label="Add Service" />
                     <DrawerLink href="/dashboard/provider" icon={<Store size={16} />} label="My Listings" />
                     <DrawerLink href="/dashboard/provider/appointments" icon={<CalendarDays size={16} />} label="Appointments" />
-                    <DrawerLink href="/dashboard/videos" icon={<Video size={16} />} label="Showcase Videos" />
                   </>
                 )}
 
@@ -305,7 +309,8 @@ export function Navbar() {
 
                 <div className="my-3 border-t border-white/10" />
                 <DrawerLink href="/dashboard/profile" icon={<UserIcon size={16} />} label="Profile & Settings" />
-                {isAdminEmail(user.email) && <DrawerLink href="/admin" icon={<ShieldCheck size={16} />} label="Admin Panel" />}
+                {isAdmin && <DrawerLink href="/admin" icon={<ShieldCheck size={16} />} label="Admin Panel" />}
+                {isAdmin && <DrawerLink href="/admin/videos" icon={<Film size={16} />} label="Video Approvals" />}
 
                 <button onClick={handleLogout} disabled={isLoggingOut} className="mt-1.5 flex w-full items-center gap-3 rounded-xl bg-red-500/10 px-4 py-3 text-left text-sm font-medium text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-50">
                   <LogOut size={16} /><span className="flex-1">{isLoggingOut ? "Logging out..." : "Log Out"}</span>
