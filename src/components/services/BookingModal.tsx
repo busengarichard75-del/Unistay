@@ -8,6 +8,7 @@ import { Service } from "@/types/service";
 import { User } from "@/types/user";
 import { createAppointment } from "@/services/appointmentService";
 import { createNotification } from "@/services/notificationService";
+import { notifyAdmin } from "@/lib/notifyAdmin";
 
 interface BookingModalProps {
   isOpen: boolean;
@@ -38,7 +39,7 @@ export function BookingModal({ isOpen, onClose, service, user }: BookingModalPro
 
     setIsSubmitting(true);
     try {
-      await createAppointment({
+      const appointmentId = await createAppointment({
         serviceId: service.id,
         serviceTitle: service.title,
         providerId: service.ownerId,
@@ -50,11 +51,32 @@ export function BookingModal({ isOpen, onClose, service, user }: BookingModalPro
         notes: notes.trim() || undefined,
       });
 
+      // ⭐ Notify admin (in-app bell + future /admin/activity feed). Never throws.
+      await notifyAdmin({
+        type: "admin_appointment",
+        title: "New service appointment request",
+        body: `${user.fullName || "A student"} requested "${service.title}" on ${date} at ${time}.`,
+        link: "/admin/activity",
+        metadata: {
+          appointmentId,
+          serviceId: service.id,
+          serviceTitle: service.title,
+          providerId: service.ownerId,
+          studentId: user.uid,
+          studentName: user.fullName || "Student",
+          studentPhone: user.phone || "",
+          date,
+          time,
+          notes: notes.trim() || null,
+          universityId: service.universityId,
+        },
+      });
+
       // Notify the Provider
       await createNotification(service.ownerId, {
         title: "New Service Request 🛠️",
         body: `${user.fullName || "A student"} requested a booking for ${service.title} on ${date} at ${time}.`,
-        type: "announcement", // Fixed: was "appointment"
+        type: "announcement",
         link: "/dashboard/provider/appointments",
       });
 
@@ -79,7 +101,7 @@ export function BookingModal({ isOpen, onClose, service, user }: BookingModalPro
   return (
     <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center p-0 sm:p-4" onClick={handleClose}>
       <div className="relative w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl animate-in slide-in-from-bottom-8" onClick={(e) => e.stopPropagation()}>
-        
+
         <div className="bg-gradient-to-br from-[var(--nexora-navy)] to-indigo-900 px-6 py-6 text-center text-white">
           <button onClick={handleClose} className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white hover:bg-white/20">
             <X size={20} />

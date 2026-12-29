@@ -39,6 +39,7 @@ import { Booking } from "@/types/booking";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { sendPushNotification } from "@/lib/sendPushNotification";
 import { createNotification } from "@/services/notificationService";
+import { notifyAdmin } from "@/lib/notifyAdmin";
 import { getUniversityShortLabel } from "@/lib/universityLabels";
 import { optimizeCardImage } from "@/lib/imageUrl";
 import { trackDetailView, trackEvent } from "@/lib/analyticsEvents";
@@ -224,6 +225,27 @@ export function PropertyDetailClient({ id }: PropertyDetailClientProps) {
         action: "booking_request",
         targetId: property.id,
         meta: { university: property.universityId },
+      });
+
+      // ⭐ Notify admin (in-app bell + /admin/activity feed). Never throws.
+      await notifyAdmin({
+        type: "admin_booking",
+        title: "New booking request",
+        body: `${studentName} requested a bed at "${property.title}" — K${property.price?.toLocaleString()}`,
+        link: "/admin/activity",
+        metadata: {
+          bookingId: newBookingId,
+          propertyId: property.id,
+          propertyTitle: property.title,
+          landlordId: property.ownerId,
+          studentId: user.uid,
+          studentName,
+          studentPhone,
+          price: property.price,
+          paymentPeriod: property.paymentPeriod,
+          universityId: property.universityId,
+          bedType: pendingBed?.type || "Standard Bed",
+        },
       });
 
       setBookingMessage(

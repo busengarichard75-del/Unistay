@@ -10,7 +10,7 @@ import {
   LayoutDashboard, ChevronDown, ChevronRight, Menu, X, Bell,
   Wrench, ShoppingBag, Store, Map as MapIcon, User as UserIcon,
   BookOpen, Heart, Home as HomeIcon, Users, Sparkles, Newspaper,
-  Wallet, Film,
+  Wallet, Film, Activity, MessageCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
@@ -136,6 +136,8 @@ export function Navbar() {
                   <Link href="/library" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><BookOpen size={16} /> Library</Link>
 
                   {isAdmin && <Link href="/admin" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShieldCheck size={16} /> Admin</Link>}
+                  {isAdmin && <Link href="/admin/activity" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Activity size={16} /> Activity</Link>}
+                  {isAdmin && <Link href="/admin/whatsapp-stats" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><MessageCircle size={16} /> WA Stats</Link>}
                   {isAdmin && <Link href="/admin/videos" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Film size={16} /> Videos</Link>}
 
                   {effectiveRole === "landlord" && (
@@ -215,6 +217,8 @@ export function Navbar() {
 
                         <Link href="/saved" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Heart size={16} /> Saved Items</Link>
                         {isAdmin && <Link href="/admin" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><ShieldCheck size={16} /> Admin Panel</Link>}
+                        {isAdmin && <Link href="/admin/activity" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Activity size={16} /> Activity Monitor</Link>}
+                        {isAdmin && <Link href="/admin/whatsapp-stats" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><MessageCircle size={16} /> WhatsApp Stats</Link>}
                         {isAdmin && <Link href="/admin/videos" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Film size={16} /> Video Approvals</Link>}
                         <Link href="/dashboard/profile" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Settings size={16} /> Profile & Settings</Link>
                       </div>
@@ -310,6 +314,8 @@ export function Navbar() {
                 <div className="my-3 border-t border-white/10" />
                 <DrawerLink href="/dashboard/profile" icon={<UserIcon size={16} />} label="Profile & Settings" />
                 {isAdmin && <DrawerLink href="/admin" icon={<ShieldCheck size={16} />} label="Admin Panel" />}
+                {isAdmin && <DrawerLink href="/admin/activity" icon={<Activity size={16} />} label="Activity Monitor" />}
+                {isAdmin && <DrawerLink href="/admin/whatsapp-stats" icon={<MessageCircle size={16} />} label="WhatsApp Stats" />}
                 {isAdmin && <DrawerLink href="/admin/videos" icon={<Film size={16} />} label="Video Approvals" />}
 
                 <button onClick={handleLogout} disabled={isLoggingOut} className="mt-1.5 flex w-full items-center gap-3 rounded-xl bg-red-500/10 px-4 py-3 text-left text-sm font-medium text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-50">
