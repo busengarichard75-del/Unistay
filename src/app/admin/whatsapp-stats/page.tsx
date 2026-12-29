@@ -4,7 +4,11 @@
 import { useEffect, useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import {
-  collection, query, orderBy, limit, getDocs,
+  collection,
+  query,
+  orderBy,
+  limit,
+  getDocs,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
@@ -17,11 +21,11 @@ import {
   Users,
   TrendingUp,
   Clock,
-  Home,
   Wrench,
   ShoppingBag,
   ExternalLink,
 } from "lucide-react";
+import { AdminPasswordGate } from "@/components/admin/AdminPasswordGate";
 
 interface ClickLog {
   id: string;
@@ -52,7 +56,7 @@ function timeAgo(ts: number): string {
   return new Date(ts).toLocaleDateString();
 }
 
-export default function WhatsAppStatsPage() {
+function WhatsAppStatsPageInner() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const isAdmin = user ? isAdminEmail(user.email) : false;
@@ -111,7 +115,6 @@ export default function WhatsAppStatsPage() {
     const products = filtered.filter((l) => l.kind === "product").length;
     const services = filtered.filter((l) => l.kind === "service").length;
 
-    // Top listings by clicks (in current range)
     const byListing = new Map<string, { listing: ClickLog; count: number }>();
     for (const log of filtered) {
       const key = `${log.kind}:${log.listingId}`;
@@ -126,38 +129,19 @@ export default function WhatsAppStatsPage() {
       .sort((a, b) => b.count - a.count)
       .slice(0, 20);
 
-    // Top owners
-    const byOwner = new Map<string, number>();
-    for (const log of filtered) {
-      if (!log.ownerId) continue;
-      byOwner.set(log.ownerId, (byOwner.get(log.ownerId) || 0) + 1);
-    }
-    const topOwners = Array.from(byOwner.entries())
-      .map(([ownerId, count]) => ({ ownerId, count }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 10);
+    const earliest = logs.length > 0 ? logs[logs.length - 1].clickedAt : null;
 
-    // Earliest log (to show "since" label)
-    const earliest = logs.length > 0
-      ? logs[logs.length - 1].clickedAt
-      : null;
-
-    return {
-      total,
-      uniqueVisitors,
-      products,
-      services,
-      topListings,
-      topOwners,
-      earliest,
-    };
+    return { total, uniqueVisitors, products, services, topListings, earliest };
   }, [filtered, logs]);
 
   if (isLoading || isFetching) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[var(--nexora-surface)]">
         <div className="text-center">
-          <RefreshCw size={24} className="animate-spin text-gray-400 mx-auto mb-2" />
+          <RefreshCw
+            size={24}
+            className="animate-spin text-gray-400 mx-auto mb-2"
+          />
           <p className="text-sm text-gray-500">Loading stats...</p>
         </div>
       </main>
@@ -176,7 +160,6 @@ export default function WhatsAppStatsPage() {
           <ArrowLeft size={16} /> Back
         </button>
 
-        {/* Hero */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-teal-600 to-cyan-600 p-6 sm:p-8 text-white shadow-lg">
           <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
           <div className="relative z-10 flex items-start gap-4">
@@ -201,7 +184,6 @@ export default function WhatsAppStatsPage() {
           </div>
         </div>
 
-        {/* Range filter */}
         <div className="mt-6 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {(["7d", "30d", "all"] as RangeKey[]).map((k) => (
             <button
@@ -213,12 +195,15 @@ export default function WhatsAppStatsPage() {
                   : "bg-white border border-gray-200 text-gray-600 hover:bg-gray-50"
               }`}
             >
-              {k === "7d" ? "Last 7 days" : k === "30d" ? "Last 30 days" : "All logged"}
+              {k === "7d"
+                ? "Last 7 days"
+                : k === "30d"
+                ? "Last 30 days"
+                : "All logged"}
             </button>
           ))}
         </div>
 
-        {/* Stat cards */}
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <StatCard
             icon={<MessageCircle size={18} />}
@@ -250,7 +235,6 @@ export default function WhatsAppStatsPage() {
           />
         </div>
 
-        {/* Recording note */}
         {stats.earliest && (
           <p className="mt-3 text-[11px] text-gray-500 text-center">
             Tracking since{" "}
@@ -277,12 +261,17 @@ export default function WhatsAppStatsPage() {
           </div>
         ) : (
           <>
-            {/* Top listings */}
             <section className="mt-8">
               <div className="mb-3 flex items-center gap-2">
                 <TrendingUp size={18} className="text-emerald-600" />
                 <h2 className="text-base font-bold text-[var(--nexora-navy)]">
-                  Top listings ({range === "7d" ? "7 days" : range === "30d" ? "30 days" : "all logged"})
+                  Top listings (
+                  {range === "7d"
+                    ? "7 days"
+                    : range === "30d"
+                    ? "30 days"
+                    : "all logged"}
+                  )
                 </h2>
               </div>
               <div className="rounded-2xl border border-gray-200 bg-white overflow-hidden shadow-sm">
@@ -323,7 +312,9 @@ export default function WhatsAppStatsPage() {
                             </p>
                             <p className="truncate text-[11px] text-gray-500">
                               {listing.kind} · {listing.listingCategory || "—"}
-                              {listing.ownerName ? ` · ${listing.ownerName}` : ""}
+                              {listing.ownerName
+                                ? ` · ${listing.ownerName}`
+                                : ""}
                             </p>
                           </div>
                           <div className="shrink-0 text-right">
@@ -349,7 +340,6 @@ export default function WhatsAppStatsPage() {
               </div>
             </section>
 
-            {/* Recent clicks */}
             <section className="mt-8">
               <div className="mb-3 flex items-center gap-2">
                 <Clock size={18} className="text-blue-600" />
@@ -382,7 +372,9 @@ export default function WhatsAppStatsPage() {
                           {log.listingTitle}
                         </p>
                         <p className="truncate text-[11px] text-gray-500">
-                          {log.userId ? `User · ${log.userId.slice(0, 8)}…` : `Visitor · ${log.visitorId.slice(0, 12)}`}
+                          {log.userId
+                            ? `User · ${log.userId.slice(0, 8)}…`
+                            : `Visitor · ${log.visitorId.slice(0, 12)}`}
                         </p>
                       </div>
                       <span className="shrink-0 text-[11px] text-gray-400">
@@ -425,5 +417,13 @@ function StatCard({
       </p>
       <p className="text-[11px] font-medium text-gray-500 mt-0.5">{label}</p>
     </div>
+  );
+}
+
+export default function WhatsAppStatsPage() {
+  return (
+    <AdminPasswordGate>
+      <WhatsAppStatsPageInner />
+    </AdminPasswordGate>
   );
 }

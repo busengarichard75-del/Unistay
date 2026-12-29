@@ -32,6 +32,7 @@ import {
   Phone,
   Activity,
 } from "lucide-react";
+import { AdminPasswordGate } from "@/components/admin/AdminPasswordGate";
 
 interface ActivityNotif {
   id: string;
@@ -52,7 +53,11 @@ interface OwnerInfo {
   email?: string;
 }
 
-type FilterType = "all" | "admin_booking" | "admin_appointment" | "admin_product_tap";
+type FilterType =
+  | "all"
+  | "admin_booking"
+  | "admin_appointment"
+  | "admin_product_tap";
 
 const TYPE_META: Record<
   string,
@@ -121,7 +126,7 @@ function buildOwnerMessage(notif: ActivityNotif): string {
   return "Hi, this is pezazm Admin.";
 }
 
-export default function AdminActivityPage() {
+function AdminActivityPageInner() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
 
@@ -264,7 +269,6 @@ export default function AdminActivityPage() {
           <ArrowLeft size={16} /> Back
         </button>
 
-        {/* Hero */}
         <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-orange-600 via-red-600 to-pink-600 p-6 sm:p-8 text-white shadow-lg">
           <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10 blur-3xl" />
           <div className="relative z-10 flex items-start gap-4">
@@ -299,7 +303,6 @@ export default function AdminActivityPage() {
           </div>
         </div>
 
-        {/* Filter chips */}
         <div className="mt-6 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <FilterChip
             active={filter === "all"}
@@ -327,7 +330,6 @@ export default function AdminActivityPage() {
           />
         </div>
 
-        {/* Activity list */}
         {filtered.length === 0 ? (
           <div className="mt-8 rounded-3xl border border-gray-200 bg-white p-12 text-center shadow-sm">
             <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 text-gray-400">
@@ -579,5 +581,13 @@ function DetailRow({
       </span>
       <span className="text-gray-800 flex-1">{value}</span>
     </div>
+  );
+}
+
+export default function AdminActivityPage() {
+  return (
+    <AdminPasswordGate>
+      <AdminActivityPageInner />
+    </AdminPasswordGate>
   );
 }
