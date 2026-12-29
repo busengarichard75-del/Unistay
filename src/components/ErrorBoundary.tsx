@@ -3,6 +3,7 @@
 
 import { Component, ReactNode } from "react";
 import { AlertTriangle, RefreshCw, Phone } from "lucide-react";
+import { logClientError } from "@/lib/errorLogger";
 
 interface Props {
   children: ReactNode;
@@ -25,8 +26,54 @@ export class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error, errorInfo: error.message };
   }
 
+  componentDidMount() {
+    if (typeof window === "undefined") return;
+    window.addEventListener("error", this.handleGlobalError);
+    window.addEventListener("unhandledrejection", this.handleUnhandledRejection);
+  }
+
+  componentWillUnmount() {
+    if (typeof window === "undefined") return;
+    window.removeEventListener("error", this.handleGlobalError);
+    window.removeEventListener(
+      "unhandledrejection",
+      this.handleUnhandledRejection
+    );
+  }
+
+  handleGlobalError = (event: ErrorEvent) => {
+    logClientError({
+      message: event.message || "Unhandled error",
+      stack: event.error?.stack,
+      name: event.error?.name,
+      url: event.filename,
+    });
+  };
+
+  handleUnhandledRejection = (event: PromiseRejectionEvent) => {
+    const reason = event.reason;
+    const message =
+      typeof reason === "string"
+        ? reason
+        : reason?.message || "Unhandled promise rejection";
+
+    logClientError({
+      message,
+      stack: reason?.stack,
+      name: reason?.name,
+    });
+  };
+
   componentDidCatch(error: Error, errorInfo: any) {
     console.error("❌ ErrorBoundary caught:", error, errorInfo);
+
+    // ⭐ Log to admin error monitor
+    logClientError({
+      message: error?.message || "Unknown error",
+      stack: error?.stack,
+      name: error?.name,
+      extra: { componentStack: errorInfo?.componentStack?.slice(0, 1000) },
+    });
 
     // Auto-recover once from stale chunk errors after a new deployment
     const isChunkError =
@@ -52,7 +99,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   handleContact = () => {
     window.open(
-      "mailto:busengarichard75@gmail.com?subject=pezazm%20Error%20Report"
+      "mailto:pezaaccommodation@gmail.com?subject=pezazm%20Error%20Report"
     );
   };
 
@@ -70,7 +117,9 @@ export class ErrorBoundary extends Component<Props, State> {
         msg.includes("Loading chunk");
 
       const isNetworkError =
-        msg.includes("network") || msg.includes("offline") || msg.includes("fetch");
+        msg.includes("network") ||
+        msg.includes("offline") ||
+        msg.includes("fetch");
 
       const isFirestoreError =
         msg.includes("Firestore") || msg.includes("firestore");

@@ -10,13 +10,14 @@ import {
   LayoutDashboard, ChevronDown, ChevronRight, Menu, X, Bell,
   Wrench, ShoppingBag, Store, Map as MapIcon, User as UserIcon,
   BookOpen, Heart, Home as HomeIcon, Users, Sparkles, Newspaper,
-  Wallet, Film, Activity, MessageCircle,
+  Wallet, Film, Activity, MessageCircle, Bug, Power,
 } from "lucide-react";
 import { toast } from "sonner";
 import { auth } from "@/lib/firebase";
 import { useAuth } from "@/lib/AuthContext";
 import { isAdminEmail } from "@/lib/admin";
 import { useNotifications } from "@/hooks/useNotifications";
+import { useFeatureFlags } from "@/components/providers/FeatureFlagsProvider";
 import { NotificationDropdown } from "@/components/navbar/NotificationDropdown";
 import { AskPezaModal } from "@/components/ask-peza/AskPezaModal";
 
@@ -24,6 +25,7 @@ export function Navbar() {
   const { user, isLoading } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  const flags = useFeatureFlags();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -100,8 +102,18 @@ export function Navbar() {
     setIsMobileMenuOpen(false);
   };
 
-  const displayName = user?.fullName || user?.businessName || user?.email?.split("@")[0] || "User";
-  const initials = displayName.split(" ").map((n) => n[0]).filter(Boolean).join("").toUpperCase().slice(0, 2);
+  const displayName =
+    user?.fullName ||
+    user?.businessName ||
+    user?.email?.split("@")[0] ||
+    "User";
+  const initials = displayName
+    .split(" ")
+    .map((n) => n[0])
+    .filter(Boolean)
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
   const notificationCount = unreadCount ?? counts.total;
 
   const toggleNotification = () => setIsNotificationOpen(!isNotificationOpen);
@@ -131,13 +143,27 @@ export function Navbar() {
             {isLoading ? null : user ? (
               <>
                 <div className="hidden items-center gap-4 md:flex">
-                  <Link href="/services" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Wrench size={16} /> Services</Link>
-                  <Link href="/marketplace" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShoppingBag size={16} /> Marketplace</Link>
-                  <Link href="/library" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><BookOpen size={16} /> Library</Link>
+                  {flags.services && (
+                    <Link href="/services" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white">
+                      <Wrench size={16} /> Services
+                    </Link>
+                  )}
+                  {flags.marketplace && (
+                    <Link href="/marketplace" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white">
+                      <ShoppingBag size={16} /> Marketplace
+                    </Link>
+                  )}
+                  {flags.library && (
+                    <Link href="/library" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white">
+                      <BookOpen size={16} /> Library
+                    </Link>
+                  )}
 
                   {isAdmin && <Link href="/admin" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><ShieldCheck size={16} /> Admin</Link>}
                   {isAdmin && <Link href="/admin/activity" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Activity size={16} /> Activity</Link>}
                   {isAdmin && <Link href="/admin/whatsapp-stats" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><MessageCircle size={16} /> WA Stats</Link>}
+                  {isAdmin && <Link href="/admin/errors" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Bug size={16} /> Errors</Link>}
+                  {isAdmin && <Link href="/admin/switches" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Power size={16} /> Switches</Link>}
                   {isAdmin && <Link href="/admin/videos" className="flex items-center gap-1 text-sm font-medium text-gray-300 hover:text-white"><Film size={16} /> Videos</Link>}
 
                   {effectiveRole === "landlord" && (
@@ -219,6 +245,8 @@ export function Navbar() {
                         {isAdmin && <Link href="/admin" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><ShieldCheck size={16} /> Admin Panel</Link>}
                         {isAdmin && <Link href="/admin/activity" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Activity size={16} /> Activity Monitor</Link>}
                         {isAdmin && <Link href="/admin/whatsapp-stats" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><MessageCircle size={16} /> WhatsApp Stats</Link>}
+                        {isAdmin && <Link href="/admin/errors" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Bug size={16} /> Error Monitor</Link>}
+                        {isAdmin && <Link href="/admin/switches" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Power size={16} /> Feature Switches</Link>}
                         {isAdmin && <Link href="/admin/videos" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Film size={16} /> Video Approvals</Link>}
                         <Link href="/dashboard/profile" onClick={() => setIsMenuOpen(false)} className="flex items-center gap-3 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"><Settings size={16} /> Profile & Settings</Link>
                       </div>
@@ -231,11 +259,19 @@ export function Navbar() {
               </>
             ) : (
               <>
-                <Link href="/services" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><Wrench size={16} /><span className="hidden xs:inline sm:inline">Services</span></Link>
-                <Link href="/marketplace" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><ShoppingBag size={16} /><span className="hidden xs:inline sm:inline">Marketplace</span></Link>
-                <Link href="/library" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><BookOpen size={16} /><span className="hidden xs:inline sm:inline">Library</span></Link>
+                {flags.services && (
+                  <Link href="/services" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><Wrench size={16} /><span className="hidden xs:inline sm:inline">Services</span></Link>
+                )}
+                {flags.marketplace && (
+                  <Link href="/marketplace" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><ShoppingBag size={16} /><span className="hidden xs:inline sm:inline">Marketplace</span></Link>
+                )}
+                {flags.library && (
+                  <Link href="/library" className="hidden items-center gap-1 text-xs font-medium text-gray-300 hover:text-white sm:flex sm:text-sm"><BookOpen size={16} /><span className="hidden xs:inline sm:inline">Library</span></Link>
+                )}
                 <Link href="/login" className="text-xs font-medium text-gray-300 hover:text-white sm:text-sm">Log In</Link>
-                <Link href="/signup" className="shrink-0 whitespace-nowrap rounded-full bg-[var(--nexora-primary)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--nexora-primary-hover)] sm:px-4 sm:py-2 sm:text-sm">Sign Up</Link>
+                {flags.signups && (
+                  <Link href="/signup" className="shrink-0 whitespace-nowrap rounded-full bg-[var(--nexora-primary)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--nexora-primary-hover)] sm:px-4 sm:py-2 sm:text-sm">Sign Up</Link>
+                )}
               </>
             )}
           </nav>
@@ -244,9 +280,15 @@ export function Navbar() {
         <div className="border-t border-white/10 bg-black/10">
           <div className="mx-auto grid max-w-7xl grid-cols-5 gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-6">
             <QuickNavIcon href="/" label="Home" accent="from-blue-500 to-indigo-600" icon={<HomeIcon size={16} />} isActive={isActivePath("/")} />
-            <QuickNavIcon href="/marketplace" label="Market" accent="from-orange-500 to-pink-600" icon={<ShoppingBag size={16} />} isActive={isActivePath("/marketplace")} />
-            <QuickNavIcon href="/services" label="Services" accent="from-cyan-500 to-teal-600" icon={<Wrench size={16} />} isActive={isActivePath("/services")} />
-            <QuickNavIcon href="/library" label="Library" accent="from-indigo-500 to-purple-600" icon={<BookOpen size={16} />} isActive={isActivePath("/library")} />
+            {flags.marketplace && (
+              <QuickNavIcon href="/marketplace" label="Market" accent="from-orange-500 to-pink-600" icon={<ShoppingBag size={16} />} isActive={isActivePath("/marketplace")} />
+            )}
+            {flags.services && (
+              <QuickNavIcon href="/services" label="Services" accent="from-cyan-500 to-teal-600" icon={<Wrench size={16} />} isActive={isActivePath("/services")} />
+            )}
+            {flags.library && (
+              <QuickNavIcon href="/library" label="Library" accent="from-indigo-500 to-purple-600" icon={<BookOpen size={16} />} isActive={isActivePath("/library")} />
+            )}
             <QuickNavIcon href="/map" label="Map" accent="from-emerald-500 to-teal-600" icon={<MapIcon size={16} />} isActive={isActivePath("/map")} />
           </div>
         </div>
@@ -316,6 +358,8 @@ export function Navbar() {
                 {isAdmin && <DrawerLink href="/admin" icon={<ShieldCheck size={16} />} label="Admin Panel" />}
                 {isAdmin && <DrawerLink href="/admin/activity" icon={<Activity size={16} />} label="Activity Monitor" />}
                 {isAdmin && <DrawerLink href="/admin/whatsapp-stats" icon={<MessageCircle size={16} />} label="WhatsApp Stats" />}
+                {isAdmin && <DrawerLink href="/admin/errors" icon={<Bug size={16} />} label="Error Monitor" />}
+                {isAdmin && <DrawerLink href="/admin/switches" icon={<Power size={16} />} label="Feature Switches" />}
                 {isAdmin && <DrawerLink href="/admin/videos" icon={<Film size={16} />} label="Video Approvals" />}
 
                 <button onClick={handleLogout} disabled={isLoggingOut} className="mt-1.5 flex w-full items-center gap-3 rounded-xl bg-red-500/10 px-4 py-3 text-left text-sm font-medium text-red-300 transition-colors hover:bg-red-500/20 disabled:opacity-50">

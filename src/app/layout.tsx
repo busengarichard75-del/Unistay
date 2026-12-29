@@ -9,9 +9,11 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NetworkStatus } from "@/components/NetworkStatus";
 import { WelcomeModal } from "@/components/WelcomeModal";
 import { PostAuthWelcomeModal } from "@/components/PostAuthWelcomeModal";
-import { FloatingWhatsAppButton } from "@/components/FloatingWhatsAppButton";
 import { AnalyticsTracker } from "@/components/AnalyticsTracker";
 import { WebVitals } from "@/components/WebVitals";
+import { FeatureFlagsProvider } from "@/components/providers/FeatureFlagsProvider";
+import { RouteGate } from "@/components/shared/RouteGate";
+import { FloatingWhatsAppGate } from "@/components/shared/FloatingWhatsAppGate";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://pezazm.com";
 
@@ -27,17 +29,14 @@ export const metadata: Metadata = {
   },
   description: DEFAULT_DESCRIPTION,
   keywords: [
-    "Peza", "Peza ZM", "Busenga Technologies", "student accommodation Zambia", 
-    "student housing", "campus rooms", "student marketplace", "student services", 
+    "Peza", "Peza ZM", "Busenga Technologies", "student accommodation Zambia",
+    "student housing", "campus rooms", "student marketplace", "student services",
     "MUKUBA", "UNZA", "CBU", "hostels near campus",
   ],
   authors: [{ name: "Busenga Technologies" }],
   creator: "Busenga Technologies",
   publisher: "Busenga Technologies",
-
-  alternates: {
-    canonical: "/",
-  },
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Peza ZM",
@@ -86,7 +85,6 @@ export const viewport: Viewport = {
   maximumScale: 5,
 };
 
-// Structured data: tells search engines and AI tools about the business relationship
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -96,13 +94,14 @@ const jsonLd = {
       name: "Busenga Technologies",
       url: SITE_URL,
       logo: `${SITE_URL}/og-default.png`,
-      description: "Busenga Technologies is a registered business in Zambia operating Peza ZM, a comprehensive digital platform for students.",
+      description:
+        "Busenga Technologies is a registered business in Zambia operating Peza ZM, a comprehensive digital platform for students.",
       areaServed: { "@type": "Country", name: "Zambia" },
       identifier: {
         "@type": "PropertyValue",
         name: "PACRA Business Registration Number",
-        value: "320261082152"
-      }
+        value: "320261082152",
+      },
     },
     {
       "@type": "WebSite",
@@ -118,9 +117,7 @@ const jsonLd = {
 
 export default function RootLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" className={cn("h-full", "antialiased", "font-sans")}>
       <head>
@@ -145,14 +142,16 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-[var(--nexora-surface)]">
         <ErrorBoundary>
           <AuthProvider>
-            <NetworkStatus />
-            <AnalyticsTracker />
-            <WebVitals />
-            {children}
-            <Toaster position="bottom-right" richColors closeButton />
-            <WelcomeModal />
-            <PostAuthWelcomeModal />
-            <FloatingWhatsAppButton />
+            <FeatureFlagsProvider>
+              <NetworkStatus />
+              <AnalyticsTracker />
+              <WebVitals />
+              <RouteGate>{children}</RouteGate>
+              <Toaster position="bottom-right" richColors closeButton />
+              <WelcomeModal />
+              <PostAuthWelcomeModal />
+              <FloatingWhatsAppGate />
+            </FeatureFlagsProvider>
           </AuthProvider>
         </ErrorBoundary>
       </body>
