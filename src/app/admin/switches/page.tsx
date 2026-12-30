@@ -70,10 +70,13 @@ function AdminSwitchesPageInner() {
     }
     setBusyId(id);
     try {
+      // ⭐ FIX: setDoc does NOT parse dot notation — it would create a literal
+      // field named "features.marketplace". Write a real nested object instead;
+      // { merge: true } deep-merges the features map and keeps sibling flags.
       await setDoc(
         doc(db, "settings", "main"),
         {
-          [`features.${id}`]: !current,
+          features: { [id]: !current },
           featuresUpdatedAt: Date.now(),
           featuresUpdatedBy: user?.email || "admin",
         },
